@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Insights — ChroniClock+</title>
+<link rel="stylesheet" href="css/main.css"/>
+<link rel="stylesheet" href="css/components.css"/>
+<link rel="stylesheet" href="css/responsive.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="main">
+  <div class="page-header">
+    <div class="breadcrumb">ChroniClock+ · Insights</div>
+    <h1>What is driving this result?</h1>
+    <p class="subtitle">
+      Understand the biomarkers and physiological dimensions influencing the prediction.
+    </p>
+  </div>
+
+  <div class="content">
+    <div id="insightsContent">
+
+      <!-- Section A: Key Drivers -->
+      <div class="section">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Key Biomarker Drivers</div>
+            <div class="section-desc">
+              SHAP (SHapley Additive exPlanations) values showing how each biomarker
+              contributed to this individual's biological age estimate.
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:20px;">
+
+          <!-- Top contributor callout -->
+          <div class="card">
+            <div id="topContributor">
+              <div style="height:20px" class="skeleton"></div>
+              <div style="height:32px;margin:8px 0" class="skeleton"></div>
+              <div style="height:16px" class="skeleton"></div>
+            </div>
+          </div>
+
+          <!-- All SHAP bars -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:16px;">All Contributors</div>
+            <div id="shapBars">
+              <div style="height:16px;margin-bottom:8px" class="skeleton"></div>
+              <div style="height:16px;margin-bottom:8px" class="skeleton"></div>
+              <div style="height:16px;margin-bottom:8px" class="skeleton"></div>
+              <div style="height:16px;margin-bottom:8px" class="skeleton"></div>
+              <div style="height:16px" class="skeleton"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="alert alert-warning" style="margin-top:16px;">
+          <strong>Important:</strong> SHAP values represent model attribution — they show
+          which biomarkers the model relied on, not clinical causality. These are not
+          diagnostic findings.
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Section B: Aging Dimensions -->
+      <div class="section">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Aging Dimensions</div>
+            <div class="section-desc">
+              Four sub-models trained on grouped biomarkers, each providing a
+              dimensional perspective on biological aging. Metabolic dimension
+              reports an estimated age; others report relative positioning
+              against age-matched peers due to weaker model signal.
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:20px;">
+
+          <!-- Radar chart -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:16px;">Dimension Overview</div>
+            <canvas id="radarChart" height="260"></canvas>
+          </div>
+
+          <!-- Dimension rows -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:16px;">Dimension Detail</div>
+            <div id="dimRows">
+              <div style="height:56px;margin-bottom:8px" class="skeleton"></div>
+              <div style="height:56px;margin-bottom:8px" class="skeleton"></div>
+              <div style="height:56px;margin-bottom:8px" class="skeleton"></div>
+              <div style="height:56px" class="skeleton"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="alert alert-info" style="margin-top:16px;">
+          Sub-model R² values: Metabolic 0.458 (estimated age reported) ·
+          Haematological 0.184 · Inflammatory 0.060 · Immune 0.036
+          (relative labels reported for weak dimensions to avoid false precision).
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/insights.js"></script>
+</body>
+</html>

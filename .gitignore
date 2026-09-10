@@ -1,0 +1,22 @@
+﻿# Virtual environment
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Large data files
+data/raw/*.xpt
+data/raw/*.dat
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/

@@ -1,0 +1,44 @@
+# ChroniClock+ Model Card — Core Biological Age Model
+
+## Dataset
+- Source: NHANES 2017–2018 (cycle J)
+- Files merged: DEMO_J, CBC_J, BIOPRO_J, HSCRP_J, GHB_J, BMX_J
+- Merge key: SEQN
+- Raw merged rows: 5,210 (adults 20+, non-pregnant)
+- Final clean rows: 4,865 (after removing >20% missing, median imputation for remainder)
+- Features: 24 (demographic + haematological + biochemistry + inflammatory + metabolic)
+
+## Model
+- Algorithm: LightGBM Regressor (300 estimators, max_depth=5, lr=0.05)
+- Target: RIDAGEYR (chronological age)
+- Train/test split: 80/20, random_state=42
+- Train size: 3,892 | Test size: 973
+
+## Performance
+| Model              | MAE (years) | R²    |
+|---------------------|-------------|-------|
+| Linear Regression (baseline) | 11.56 | 0.384 |
+| LightGBM (final)             | 8.94  | 0.608 |
+
+## Bias Correction
+- Raw model shows regression-to-the-mean: overestimates age in young
+  participants, underestimates in older participants (visible in
+  predicted-vs-actual scatter plot).
+- Corrected via a secondary linear regression mapping raw predictions
+  to true age, applied in predict.py before reporting the aging gap.
+
+## Top Predictive Features
+1. BMXWAIST (waist circumference)
+2. BMXBMI (body mass index)
+3. LBXSATSI (ALT — liver enzyme)
+4. LBXPLTSI (platelet count)
+5. LBXSCR (creatinine)
+
+## Limitations
+- Model-derived, research-prototype score — not clinically validated.
+- Predictions lean heavily on body composition markers over classic
+  aging biomarkers (HbA1c ranks 9th in importance).
+- Cross-sectional data (NHANES): the model predicts age-typical
+  biomarker patterns, not a validated longitudinal aging process.
+- Sample restricted to participants with complete fasting biochemistry
+  data, which may not represent the full US population.

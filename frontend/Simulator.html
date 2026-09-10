@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Biomarker Simulator — ChroniClock+</title>
+<link rel="stylesheet" href="css/main.css"/>
+<link rel="stylesheet" href="css/components.css"/>
+<link rel="stylesheet" href="css/responsive.css"/>
+</head>
+<body>
+
+<div class="main">
+  <div class="page-header">
+    <div class="breadcrumb">ChroniClock+ · Simulator</div>
+    <h1>Biomarker Simulator</h1>
+    <p class="subtitle">
+      Explore how changing an individual biomarker affects the model prediction.
+      A model sensitivity tool — not a treatment recommendation.
+    </p>
+  </div>
+
+  <div class="content">
+    <div id="simulatorContent">
+
+      <div style="display:grid;grid-template-columns:380px 1fr;
+                  gap:20px;align-items:start;">
+
+        <!-- Left: controls -->
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-title-main" style="margin-bottom:20px;">
+              Biomarker Control
+            </div>
+
+            <div style="margin-bottom:20px;">
+              <label style="font-size:11px;color:var(--text-muted);
+                            text-transform:uppercase;letter-spacing:0.6px;
+                            display:block;margin-bottom:8px;">
+                Biomarker
+              </label>
+              <select id="featureSelect"></select>
+            </div>
+
+            <div>
+              <div style="display:flex;justify-content:space-between;
+                          align-items:center;margin-bottom:8px;">
+                <label style="font-size:11px;color:var(--text-muted);
+                              text-transform:uppercase;letter-spacing:0.6px;">
+                  Value
+                </label>
+                <span style="font-family:'Manrope',sans-serif;font-size:18px;
+                             font-weight:700;color:var(--violet);"
+                      id="sliderValDisplay">—</span>
+              </div>
+              <input type="range" id="bioSlider" style="margin-bottom:6px;"/>
+              <div style="display:flex;justify-content:space-between;
+                          font-size:10.5px;color:var(--text-muted);">
+                <span id="sliderMin">min</span>
+                <span id="sliderMax">max</span>
+              </div>
+              <div id="referenceBar"></div>
+            </div>
+          </div>
+
+          <div class="alert alert-warning" style="font-size:12.5px;">
+            <strong>Model sensitivity only.</strong> This simulation does not
+            predict the health effect of changing a biomarker and should not
+            be interpreted as medical advice.
+          </div>
+        </div>
+
+        <!-- Right: results -->
+        <div>
+          <div class="card card-lg" style="margin-bottom:16px;">
+            <div class="card-title" style="margin-bottom:24px;">
+              Simulation Result
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr auto 1fr;
+                        gap:24px;align-items:center;margin-bottom:28px;">
+
+              <div style="text-align:center;">
+                <div style="font-size:11px;color:var(--text-muted);
+                            text-transform:uppercase;letter-spacing:0.6px;
+                            margin-bottom:8px;">Current</div>
+                <div style="font-family:'Manrope',sans-serif;font-size:42px;
+                            font-weight:800;color:var(--text-primary);
+                            letter-spacing:-1.5px;" id="origBioAge">—</div>
+                <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">
+                  biological age
+                </div>
+              </div>
+
+              <div style="font-size:28px;color:var(--text-muted);">→</div>
+
+              <div style="text-align:center;">
+                <div style="font-size:11px;color:var(--text-muted);
+                            text-transform:uppercase;letter-spacing:0.6px;
+                            margin-bottom:8px;">Simulated</div>
+                <div style="font-family:'Manrope',sans-serif;font-size:42px;
+                            font-weight:800;letter-spacing:-1.5px;
+                            transition:color 0.2s;" id="simBioAge">—</div>
+                <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">
+                  biological age
+                </div>
+              </div>
+
+            </div>
+
+            <div style="text-align:center;padding:16px;
+                        background:var(--bg-overlay);border-radius:var(--r-md);">
+              <div style="font-size:11px;color:var(--text-muted);
+                          text-transform:uppercase;letter-spacing:0.6px;
+                          margin-bottom:6px;">Age change</div>
+              <div style="font-family:'Manrope',sans-serif;font-size:28px;
+                          font-weight:800;letter-spacing:-0.5px;
+                          transition:color 0.2s;" id="simChange">—</div>
+            </div>
+
+          </div>
+
+          <div class="card card-sm">
+            <div class="card-title" style="margin-bottom:8px;">
+              Model Interpretation
+            </div>
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.6"
+                 id="simCaveat">
+              Adjust the slider to see how the model responds to biomarker changes.
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/simulator.js"></script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ChroniClock+ — Biological Age Intelligence</title>
+<link rel="stylesheet" href="css/main.css"/>
+<link rel="stylesheet" href="css/components.css"/>
+<link rel="stylesheet" href="css/responsive.css"/>
+</head>
+<body>
+
+<div class="main">
+
+  <!-- Hero -->
+  <section style="padding: 64px 40px 48px; border-bottom: 1px solid var(--border);">
+    <div style="max-width: 640px;">
+      <div class="badge badge-violet" style="margin-bottom: 20px;">
+        Research Prototype · NHANES 2017–2018
+      </div>
+      <h1 style="font-family: 'Manrope', sans-serif; font-size: 38px;
+                 font-weight: 800; letter-spacing: -1px; line-height: 1.15;
+                 color: var(--text-primary); margin-bottom: 16px;">
+        Understand how your<br>body is aging.
+      </h1>
+      <p style="font-size: 16px; color: var(--text-secondary); line-height: 1.7;
+                margin-bottom: 28px; max-width: 520px;">
+        AI-powered biological age estimation from clinical biomarkers,
+        with explainable drivers and interactive health simulations.
+      </p>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+        <a href="analysis.html" class="btn btn-primary btn-lg">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+               stroke="currentColor" stroke-width="1.5" width="16" height="16">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54
+                 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125
+                 1.125 0 01-1.667-.985V5.653z"/>
+          </svg>
+          Run Biological Age Analysis
+        </a>
+        <a href="research.html" class="btn btn-ghost btn-lg">Explore Research</a>
+      </div>
+      <div id="apiStatus" class="badge badge-neutral" style="margin-top: 20px;">
+        Checking API…
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature overview -->
+  <section style="padding: 48px 40px; border-bottom: 1px solid var(--border);">
+    <div style="display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; max-width: 900px;">
+
+      <div>
+        <div style="width:36px;height:36px;border-radius:8px;
+                    background:var(--violet-glow);display:flex;
+                    align-items:center;justify-content:center;margin-bottom:12px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--violet)" stroke-width="1.5">
+            <circle cx="12" cy="12" r="9"/>
+            <path stroke-linecap="round" d="M12 7v5l3 3"/>
+          </svg>
+        </div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:6px;">Biological Age</div>
+        <div style="font-size:13px;color:var(--text-muted);line-height:1.6">
+          Estimated physiological age derived from blood biomarkers
+          and body composition using a LightGBM model trained on
+          4,865 NHANES participants.
+        </div>
+      </div>
+
+      <div>
+        <div style="width:36px;height:36px;border-radius:8px;
+                    background:rgba(56,189,248,0.1);display:flex;
+                    align-items:center;justify-content:center;margin-bottom:12px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--cyan)" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75
+                 21.75 12 13.5H3.75z"/>
+          </svg>
+        </div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:6px;">Aging Gap</div>
+        <div style="font-size:13px;color:var(--text-muted);line-height:1.6">
+          The difference between biological and chronological age.
+          A positive gap indicates biomarkers resembling someone older;
+          a negative gap indicates the reverse.
+        </div>
+      </div>
+
+      <div>
+        <div style="width:36px;height:36px;border-radius:8px;
+                    background:rgba(52,211,153,0.1);display:flex;
+                    align-items:center;justify-content:center;margin-bottom:12px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+               stroke="var(--emerald)" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5
+                 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5
+                 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0
+                 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0
+                 00-3.09 3.09z"/>
+          </svg>
+        </div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:6px;">Explainable AI</div>
+        <div style="font-size:13px;color:var(--text-muted);line-height:1.6">
+          SHAP values identify which biomarkers drove the prediction for
+          each individual participant, providing attribution at the
+          biomarker level.
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Preview result card -->
+  <section style="padding: 48px 40px; border-bottom: 1px solid var(--border);">
+    <div style="margin-bottom: 24px;">
+      <div class="section-title">Example Result</div>
+      <div class="section-desc">A representative output from a single participant analysis.</div>
+    </div>
+
+    <div style="max-width: 640px; background: var(--bg-raised);
+                border: 1px solid var(--border); border-radius: var(--r-lg);
+                overflow: hidden;">
+
+      <div style="padding: 20px 24px; border-bottom: 1px solid var(--border);
+                  display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-size:12px;color:var(--text-muted);">NHANES Participant #0001</div>
+        <div class="badge badge-coral">Accelerated</div>
+      </div>
+
+      <div style="padding: 28px 24px; display:grid;
+                  grid-template-columns: 1fr 1fr 1fr; gap: 24px;">
+        <div class="metric-block">
+          <div class="metric-label">Chronological Age</div>
+          <div style="font-family:'Manrope',sans-serif;font-size:32px;
+                      font-weight:800;color:var(--cyan)">66</div>
+          <div class="metric-sub">years</div>
+        </div>
+        <div class="metric-block">
+          <div class="metric-label">Biological Age</div>
+          <div style="font-family:'Manrope',sans-serif;font-size:32px;
+                      font-weight:800;color:var(--coral)">60.2</div>
+          <div class="metric-sub">years</div>
+        </div>
+        <div class="metric-block">
+          <div class="metric-label">Aging Gap</div>
+          <div style="font-family:'Manrope',sans-serif;font-size:32px;
+                      font-weight:800;color:var(--emerald)">−5.8</div>
+          <div class="metric-sub">years</div>
+        </div>
+      </div>
+
+      <div style="padding: 16px 24px; background: var(--bg-overlay);
+                  font-size:12.5px; color: var(--text-muted);">
+        Estimated biological age is 5.8 years below chronological age.
+        The model characterises this biomarker profile as decelerated biological aging.
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section style="padding: 48px 40px; border-bottom: 1px solid var(--border);">
+    <div style="margin-bottom: 24px;">
+      <div class="section-title">How It Works</div>
+    </div>
+
+    <div style="display:flex;gap:0;align-items:center;flex-wrap:wrap;row-gap:8px;">
+      <div class="pipeline-node active-node">Select participant</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-node">AI estimates biological age</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-node">Understand key drivers</div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-node">Explore what-if scenarios</div>
+    </div>
+  </section>
+
+  <!-- Model stats -->
+  <section style="padding: 48px 40px; border-bottom: 1px solid var(--border);">
+    <div style="margin-bottom: 20px;">
+      <div class="section-title">Model Characteristics</div>
+      <div class="section-desc">Key metrics from the trained biological age model.</div>
+    </div>
+
+    <div class="stat-row" style="border:none;padding-top:0;">
+      <div class="stat-item">
+        <div class="stat-val text-violet">4,865</div>
+        <div class="stat-label">Training participants</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val text-cyan">8.94 yrs</div>
+        <div class="stat-label">Mean absolute error</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val text-emerald">0.608</div>
+        <div class="stat-label">R² score</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val text-amber">24</div>
+        <div class="stat-label">Input biomarkers</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Disclaimer -->
+  <section style="padding: 32px 40px;">
+    <div class="alert alert-warning" style="max-width: 600px;">
+      <strong>Research prototype.</strong> ChroniClock+ is a final-year academic
+      project using publicly available NHANES data. Outputs are statistical model
+      predictions and are not intended for clinical diagnosis or treatment decisions.
+    </div>
+  </section>
+
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>
