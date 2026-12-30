@@ -11,7 +11,7 @@ SLIDER_BOUNDS = {
     "LBXGH":    {"label": "HbA1c (%)",                "delta": 0.5,  "step": 0.1},
     "BMXBMI":   {"label": "BMI",                      "delta": 3.0,  "step": 0.5},
     "BMXWAIST": {"label": "Waist circumference (cm)", "delta": 8.0,  "step": 1.0},
-    "LBXHSCRP": {"label": "CRP (mg/dL)",              "delta": 1.0,  "step": 0.1},
+    "LBXHSCRP": {"label": "CRP (mg/L)",               "delta": 1.0,  "step": 0.1},
     "LBXSGL":   {"label": "Glucose (mg/dL)",          "delta": 15.0, "step": 5.0},
     "LBXSCR":   {"label": "Creatinine (mg/dL)",       "delta": 0.2,  "step": 0.1},
 }

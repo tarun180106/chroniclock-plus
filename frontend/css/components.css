@@ -303,6 +303,71 @@ select {
 
 select:focus { border-color: var(--violet); }
 
+/* ── Patient form ────────────────────────────────────────── */
+.mode-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-overlay);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.mode-switch button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mode-switch button[aria-pressed="true"] {
+  background: var(--violet);
+  color: white;
+}
+
+.field-group { border: none; margin-bottom: 24px; }
+
+.field-group legend {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.field label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+input[type=number] {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--bg-overlay);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+  color-scheme: dark;
+}
+
+input[type=number]:focus { border-color: var(--violet); }
+input[type=number]::placeholder { color: var(--text-muted); }
+
 /* ── Pipeline visual ─────────────────────────────────────── */
 .pipeline {
   display: flex;

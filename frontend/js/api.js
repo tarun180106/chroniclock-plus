@@ -27,7 +27,20 @@ const Api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(biomarkers),
     });
-    if (!res.ok) throw new Error(`Prediction failed: ${res.status}`);
+    if (!res.ok) {
+      const { detail } = await res.json().catch(() => ({}));
+      throw new Error(typeof detail === 'string' ? detail : `Prediction failed: ${res.status}`);
+    }
+    return res.json();
+  },
+
+  /**
+   * Get the accepted min/max for each numeric input.
+   * GET /api/input-ranges
+   */
+  async getInputRanges() {
+    const res = await fetch(`${API}/api/input-ranges`);
+    if (!res.ok) throw new Error(`Failed to load input ranges: ${res.status}`);
     return res.json();
   },
 

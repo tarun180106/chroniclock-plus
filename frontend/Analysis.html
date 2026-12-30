@@ -22,14 +22,29 @@
 
   <div class="content">
 
-    <!-- Participant selector -->
+    <!-- Patient source -->
     <div class="card" style="margin-bottom: 24px;">
       <div class="card-header">
-        <div class="card-title-main">Participant Selection</div>
-        <div class="badge badge-neutral" id="sampleCount">4,865 participants</div>
+        <div class="card-title-main">Patient Data</div>
+        <div class="mode-switch" role="group" aria-label="Patient data source">
+          <button type="button" id="modeExisting" aria-pressed="true">Existing participant</button>
+          <button type="button" id="modeNew" aria-pressed="false">New patient</button>
+        </div>
       </div>
 
-      <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+      <form id="patientForm" style="display:none;">
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;">
+          These are the 10 biomarkers that contribute most to the age estimate.
+          All fields are required. Check that the units match the lab report.
+        </p>
+        <div id="patientFields"></div>
+        <div style="display:flex;gap:12px;">
+          <button type="submit" id="patientSubmit" class="btn btn-primary">Calculate Biological Age</button>
+          <button type="reset" class="btn btn-ghost">Clear</button>
+        </div>
+      </form>
+
+      <div id="participantPicker" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
         <div style="flex:1;min-width:200px;">
           <label style="font-size:11px;color:var(--text-muted);
                         text-transform:uppercase;letter-spacing:0.6px;
@@ -60,11 +75,13 @@
       </div>
     </div>
 
+    <div id="analysisError" class="alert alert-error" role="alert"
+         style="display:none;margin-bottom:24px;"></div>
+
     <!-- Empty state (hidden after first run) -->
     <div id="emptyState" class="card" style="text-align:center;padding:48px;">
       <div style="font-size:13px;color:var(--text-muted);">
-        Select a participant and click <strong style="color:var(--text-primary)">
-        Analyse Participant</strong> to view results.
+        Select a participant or enter a new patient's data to view results.
       </div>
     </div>
 

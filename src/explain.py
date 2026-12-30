@@ -1,11 +1,13 @@
 import pandas as pd
 import joblib
+import shap
 import sys
 
 sys.path.append("src")
+from predict import is_quick, quick_model
 
-model = joblib.load("models/main_model.pkl")
 explainer = joblib.load("models/shap_explainer.pkl")
+quick_explainer = shap.TreeExplainer(quick_model)
 
 FEATURE_COLUMNS = [
     "RIAGENDR", "RIDRETH3",
@@ -39,21 +41,23 @@ def explain(biomarkers: dict, top_n: int = 5) -> list:
     Returns the top N biomarkers driving this person's prediction,
     sorted by absolute impact, as a list of dicts ready for a bar chart.
     """
-    row = {col: biomarkers[col] for col in FEATURE_COLUMNS}
+    quick = is_quick(biomarkers)
+    features = quick_model.feature_name_ if quick else FEATURE_COLUMNS
+    row = {col: biomarkers[col] for col in features}
     X = pd.DataFrame([row])
     for col in CATEGORICAL_COLUMNS:
         X[col] = X[col].astype("category")
 
-    shap_values = explainer(X)
+    shap_values = (quick_explainer if quick else explainer)(X)
     values = shap_values.values[0]
 
     impacts = [
         {
-            "feature": FEATURE_COLUMNS[i],
-            "label": FEATURE_LABELS[FEATURE_COLUMNS[i]],
+            "feature": features[i],
+            "label": FEATURE_LABELS[features[i]],
             "impact_years": round(float(values[i]), 2),
         }
-        for i in range(len(FEATURE_COLUMNS))
+        for i in range(len(features))
     ]
 
     impacts.sort(key=lambda x: abs(x["impact_years"]), reverse=True)

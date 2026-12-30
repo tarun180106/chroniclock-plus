@@ -20,6 +20,13 @@
 | Linear Regression (baseline) | 11.56 | 0.384 |
 | LightGBM (final)             | 8.94  | 0.608 |
 
+## Short-Panel Model (new patients entered by hand)
+- Inputs: gender, ethnicity and the 10 biomarkers with the largest mean |SHAP|:
+  HbA1c, waist, BMI, ALT, MCV, AST, creatinine, glucose, RDW, platelets
+- Same algorithm, hyperparameters and split; trained by notebooks/14_train_quick_model.py
+- MAE 9.38 years, R² 0.565 (full model: 8.94, 0.608)
+- The mortality validation was done on the full model, not this one.
+
 ## Bias Correction
 - Raw model shows regression-to-the-mean: overestimates age in young
   participants, underestimates in older participants (visible in

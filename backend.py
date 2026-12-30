@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -6,11 +6,12 @@ from pydantic import BaseModel
 import sys
 import os
 import copy
+import pandas as pd
 
 sys.path.append("src")
-from predict import predict, FEATURE_COLUMNS
+from predict import predict, FEATURE_COLUMNS, CATEGORICAL_COLUMNS
 from predict_dimensions import predict_dimensions
-from explain import explain
+from explain import explain, FEATURE_LABELS
 from whatif import whatif, get_slider_range, SLIDER_BOUNDS
 
 app = FastAPI(title="ChroniClock+ API")
@@ -23,28 +24,29 @@ app.add_middleware(
 )
 
 class BiomarkerInput(BaseModel):
+    # Optional fields are outside the short panel (QUICK_BIOMARKERS)
     chronological_age: float
     RIAGENDR: float
     RIDRETH3: float
-    LBXWBCSI: float
-    LBXLYPCT: float
-    LBXNEPCT: float
-    LBXMOPCT: float
-    LBXRBCSI: float
-    LBXHGB: float
+    LBXWBCSI: float | None = None
+    LBXLYPCT: float | None = None
+    LBXNEPCT: float | None = None
+    LBXMOPCT: float | None = None
+    LBXRBCSI: float | None = None
+    LBXHGB: float | None = None
     LBXMCVSI: float
     LBXRDW: float
     LBXPLTSI: float
-    LBXSAL: float
+    LBXSAL: float | None = None
     LBXSCR: float
     LBXSGL: float
-    LBXSAPSI: float
+    LBXSAPSI: float | None = None
     LBXSATSI: float
     LBXSASSI: float
-    LBXSTB: float
-    LBXSUA: float
-    LBXSTP: float
-    LBXHSCRP: float
+    LBXSTB: float | None = None
+    LBXSUA: float | None = None
+    LBXSTP: float | None = None
+    LBXHSCRP: float | None = None
     LBXGH: float
     BMXBMI: float
     BMXWAIST: float
@@ -55,7 +57,36 @@ class WhatIfInput(BaseModel):
     new_value: float
 
 def input_to_dict(inp: BiomarkerInput) -> dict:
-    return inp.model_dump()
+    return inp.model_dump(exclude_none=True)
+
+
+def _load_input_limits():
+    """Limits of the training data. The model cannot extrapolate beyond them."""
+    df = pd.read_csv("data/processed/clean_dataset.csv")
+    df = df.rename(columns={"RIDAGEYR": "chronological_age"})
+    ranges = {
+        col: {"min": float(df[col].min()), "max": float(df[col].max())}
+        for col in ["chronological_age", *FEATURE_COLUMNS]
+        if col not in CATEGORICAL_COLUMNS
+    }
+    categories = {col: set(df[col].unique()) for col in CATEGORICAL_COLUMNS}
+    return ranges, categories
+
+
+INPUT_RANGES, INPUT_CATEGORIES = _load_input_limits()
+
+
+def check_limits(biomarkers: dict):
+    problems = []
+    for col, r in INPUT_RANGES.items():
+        if col in biomarkers and not r["min"] <= biomarkers[col] <= r["max"]:
+            label = FEATURE_LABELS.get(col, "Age")
+            problems.append(f"{label} must be between {r['min']:g} and {r['max']:g}")
+    for col, allowed in INPUT_CATEGORIES.items():
+        if biomarkers[col] not in allowed:
+            problems.append(f"{FEATURE_LABELS[col]} is not a recognised option")
+    if problems:
+        raise HTTPException(status_code=422, detail="; ".join(problems))
 
 
 @app.get("/")
@@ -63,9 +94,13 @@ def root():
     return FileResponse("frontend/index.html")
 
 
+@app.get("/api/input-ranges")
+def input_ranges():
+    return INPUT_RANGES
+
+
 @app.get("/api/sample/{idx}")
 def get_sample(idx: int):
-    import pandas as pd
     df = pd.read_csv("data/processed/clean_dataset.csv")
     idx = max(0, min(idx, len(df) - 1))
     row = df.iloc[idx]
@@ -78,6 +113,7 @@ def get_sample(idx: int):
 @app.post("/api/predict")
 def run_predict(inp: BiomarkerInput):
     biomarkers = input_to_dict(inp)
+    check_limits(biomarkers)
     result = predict(biomarkers)
     dims = predict_dimensions(biomarkers)
     factors = explain(biomarkers, top_n=6)
@@ -91,6 +127,8 @@ def run_predict(inp: BiomarkerInput):
 @app.post("/api/whatif")
 def run_whatif(inp: WhatIfInput):
     biomarkers = input_to_dict(inp.biomarkers)
+    if inp.feature not in biomarkers:
+        raise HTTPException(status_code=422, detail=f"No value given for {inp.feature}")
     result = whatif(biomarkers, inp.feature, inp.new_value)
     return result
 

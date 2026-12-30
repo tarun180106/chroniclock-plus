@@ -5,6 +5,7 @@ from sklearn.linear_model import LinearRegression
 
 # Load once at import time
 model = joblib.load("models/main_model.pkl")
+quick_model = joblib.load("models/quick_models.pkl")["main"]
 
 # Feature order must match training exactly
 FEATURE_COLUMNS = [
@@ -19,14 +20,19 @@ FEATURE_COLUMNS = [
 CATEGORICAL_COLUMNS = ["RIAGENDR", "RIDRETH3"]
 
 
-def _fit_bias_correction():
+def is_quick(biomarkers: dict) -> bool:
+    """True if only the short panel is available, so the quick models apply."""
+    return any(col not in biomarkers for col in FEATURE_COLUMNS)
+
+
+def _fit_bias_correction(model):
     """
     Fits a linear correction for regression-to-the-mean bias.
     Trains a small LinearRegression: predicted_age -> actual_age,
-    using the same data the main model was trained on.
+    using the same data the model was trained on.
     """
     df = pd.read_csv("data/processed/clean_dataset.csv")
-    X = df[FEATURE_COLUMNS].copy()
+    X = df[model.feature_name_].copy()
     for col in CATEGORICAL_COLUMNS:
         X[col] = X[col].astype("category")
     y_true = df["RIDAGEYR"]
@@ -39,7 +45,8 @@ def _fit_bias_correction():
 
 
 # Fit the correction once at import time
-_bias_corrector = _fit_bias_correction()
+_bias_corrector = _fit_bias_correction(model)
+_quick_bias_corrector = _fit_bias_correction(quick_model)
 
 
 def predict(biomarkers: dict) -> dict:
@@ -47,18 +54,22 @@ def predict(biomarkers: dict) -> dict:
     Takes a dict of biomarker values for one person, returns
     predicted biological age and aging gap.
 
-    Required keys in `biomarkers`: all names in FEATURE_COLUMNS,
-    plus "chronological_age" (the person's real age, for the gap).
+    Required keys in `biomarkers`: "chronological_age" (the person's real
+    age, for the gap), gender, ethnicity and the short panel. The full model
+    is used when every name in FEATURE_COLUMNS is present.
     """
+    quick = is_quick(biomarkers)
+    active_model = quick_model if quick else model
+    corrector = _quick_bias_corrector if quick else _bias_corrector
     chrono_age = biomarkers["chronological_age"]
 
-    row = {col: biomarkers[col] for col in FEATURE_COLUMNS}
+    row = {col: biomarkers[col] for col in active_model.feature_name_}
     X = pd.DataFrame([row])
     for col in CATEGORICAL_COLUMNS:
         X[col] = X[col].astype("category")
 
-    raw_pred = model.predict(X)[0]
-    corrected_pred = _bias_corrector.predict([[raw_pred]])[0]
+    raw_pred = active_model.predict(X)[0]
+    corrected_pred = corrector.predict([[raw_pred]])[0]
 
     gap = corrected_pred - chrono_age
 

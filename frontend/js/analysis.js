@@ -5,6 +5,46 @@
 let totalSamples = 4865;
 let currentIdx = 0;
 
+// Biomarkers here must match QUICK_BIOMARKERS in src/dimensions.py
+const PATIENT_FIELD_GROUPS = [
+  ['Patient details', ['chronological_age', 'RIAGENDR', 'RIDRETH3', 'BMXBMI', 'BMXWAIST']],
+  ['Blood sugar, kidney and liver', ['LBXGH', 'LBXSGL', 'LBXSCR', 'LBXSATSI', 'LBXSASSI']],
+  ['Blood count', ['LBXMCVSI', 'LBXRDW', 'LBXPLTSI']],
+];
+
+// NHANES category codes used in training
+const PATIENT_SELECTS = {
+  RIAGENDR: { label: 'Gender', options: [[1, 'Male'], [2, 'Female']] },
+  RIDRETH3: { label: 'Ethnicity', options: [
+    [1, 'Mexican American'], [2, 'Other Hispanic'], [3, 'Non-Hispanic White'],
+    [4, 'Non-Hispanic Black'], [6, 'Non-Hispanic Asian'], [7, 'Other or multiracial'],
+  ] },
+};
+
+function patientFieldHtml(key) {
+  const select = PATIENT_SELECTS[key];
+  if (select) {
+    return `
+      <div class="field">
+        <label for="f_${key}">${select.label}</label>
+        <select id="f_${key}" name="${key}" required>
+          <option value="">Select…</option>
+          ${select.options.map(([v, text]) => `<option value="${v}">${text}</option>`).join('')}
+        </select>
+      </div>`;
+  }
+  const ref = REFERENCE_RANGES[key];
+  const label = !ref ? 'Age (years)'
+    : `${ref.label} (${ref.unit})`;
+  const hint = ref ? `Normal ${ref.min}–${ref.max}` : '';
+  return `
+    <div class="field">
+      <label for="f_${key}">${label}</label>
+      <input type="number" id="f_${key}" name="${key}" step="any" required
+             placeholder="${hint}"/>
+    </div>`;
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   const slider = document.getElementById('sampleSlider');
   const idxDisplay = document.getElementById('idxDisplay');
@@ -19,22 +59,92 @@ document.addEventListener('DOMContentLoaded', async () => {
     idxDisplay.textContent = `Participant #${String(currentIdx + 1).padStart(4, '0')}`;
   });
 
-  analyseBtn.addEventListener('click', runAnalysis);
+  const form = document.getElementById('patientForm');
+  const errorBox = document.getElementById('analysisError');
+  let runId = 0; // lets a mode switch discard a request still in flight
 
-  // Auto-run on load
-  await runAnalysis();
+  document.getElementById('patientFields').innerHTML = PATIENT_FIELD_GROUPS.map(
+    ([title, keys]) => `
+      <fieldset class="field-group">
+        <legend>${title}</legend>
+        <div class="field-grid">${keys.map(patientFieldHtml).join('')}</div>
+      </fieldset>`
+  ).join('');
 
-  async function runAnalysis() {
-    analyseBtn.disabled = true;
-    analyseBtn.textContent = 'Analysing…';
-    showSkeletons();
+  // The server enforces the same limits, so the form still works without these
+  Api.getInputRanges().then(ranges => {
+    for (const [key, r] of Object.entries(ranges)) {
+      if (!form.elements[key]) continue;
+      form.elements[key].min = r.min;
+      form.elements[key].max = r.max;
+    }
+  }).catch(() => {});
 
-    try {
+  document.getElementById('modeExisting').addEventListener('click', () => setMode(false));
+  document.getElementById('modeNew').addEventListener('click', () => setMode(true));
+
+  analyseBtn.addEventListener('click', analyseParticipant);
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const patient = { is_new_patient: true };
+    new FormData(form).forEach((value, key) => { patient[key] = Number(value); });
+    runAnalysis(async () => patient, document.getElementById('patientSubmit'));
+  });
+  form.addEventListener('reset', () => {
+    if (AppState.currentBiomarkers?.is_new_patient) AppState.clear();
+    clearResults();
+  });
+
+  // Coming back to this page keeps an entered patient; otherwise auto-run
+  if (AppState.load() && AppState.currentBiomarkers.is_new_patient && AppState.lastResult) {
+    setMode(true);
+    for (const [key, value] of Object.entries(AppState.currentBiomarkers)) {
+      if (form.elements[key]) form.elements[key].value = value;
+    }
+    renderResults(AppState.currentBiomarkers, AppState.lastResult);
+    emptyState.style.display = 'none';
+    resultsSection.style.display = 'block';
+  } else {
+    await analyseParticipant();
+  }
+
+  function setMode(isNew) {
+    form.style.display = isNew ? 'block' : 'none';
+    document.getElementById('participantPicker').style.display = isNew ? 'none' : 'flex';
+    document.getElementById('modeExisting').setAttribute('aria-pressed', String(!isNew));
+    document.getElementById('modeNew').setAttribute('aria-pressed', String(isNew));
+    clearResults();
+  }
+
+  function clearResults() {
+    runId++;
+    errorBox.style.display = 'none';
+    resultsSection.style.display = 'none';
+    emptyState.style.display = 'block';
+  }
+
+  function analyseParticipant() {
+    return runAnalysis(async () => {
       const sample = await Api.getSample(currentIdx);
       totalSamples = sample.total_samples || 4865;
       slider.max = totalSamples - 1;
+      return sample;
+    }, analyseBtn);
+  }
 
+  async function runAnalysis(getBiomarkers, button) {
+    const id = ++runId;
+    const buttonHtml = button.innerHTML;
+    button.disabled = true;
+    button.textContent = 'Analysing…';
+    errorBox.style.display = 'none';
+    showSkeletons();
+
+    try {
+      const sample = await getBiomarkers();
       const result = await Api.predict(sample);
+      if (id !== runId) return;
       AppState.set(sample, result);
 
       renderResults(sample, result);
@@ -42,10 +152,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       resultsSection && (resultsSection.style.display = 'block');
 
     } catch (err) {
-      showError(err.message);
+      if (id === runId) showError(err.message);
     } finally {
-      analyseBtn.disabled = false;
-      analyseBtn.textContent = 'Analyse Participant';
+      button.disabled = false;
+      button.innerHTML = buttonHtml;
     }
   }
 
@@ -136,7 +246,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function showError(msg) {
-    const el = document.getElementById('resultsSection');
-    if (el) showApiError(el, msg);
+    clearResults();
+    errorBox.textContent = `Analysis failed: ${msg}`;
+    errorBox.style.display = 'block';
   }
 });

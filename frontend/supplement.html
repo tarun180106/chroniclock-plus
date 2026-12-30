@@ -147,7 +147,7 @@
 
         <div class="alert alert-info">
           This simulation applies the meta-analysis effect size directly to
-          this participant's biomarker values and re-runs the ChroniClock+ model.
+          this person's biomarker values and re-runs the ChroniClock+ model.
           The result represents model sensitivity to those biomarker changes,
           not a guaranteed clinical outcome.
         </div>
@@ -175,10 +175,11 @@ const BIOMARKER_LABELS = {
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // Load participant #0 automatically — no analysis page needed
+  // Use the last analysed person, or participant #0 if there is none
   try {
-    const sample = await fetch(`${API}/api/sample/0`).then(r => r.json());
-    currentBiomarkers = sample;
+    currentBiomarkers = AppState.load()
+      ? AppState.currentBiomarkers
+      : await Api.getSample(0);
   } catch (err) {
     document.getElementById('supplementGrid').innerHTML =
       `<div class="alert alert-error">Cannot connect to API: ${err.message}</div>`;
@@ -312,6 +313,18 @@ function renderResult(supp, data) {
       </div>
     </div>
   `).join('');
+
+  const skipped = Object.keys(supp.biomarker_changes)
+    .filter(k => !(k in data.applied_changes))
+    .map(k => BIOMARKER_LABELS[k] || k);
+  if (skipped.length) {
+    changesEl.innerHTML += `
+      <div class="alert alert-warning" style="margin-top:12px;">
+        <strong>Partial simulation.</strong> This supplement also affects
+        ${skipped.join(', ')}, which was not entered for this patient,
+        so that effect is not included in the result.
+      </div>`;
+  }
 
   document.getElementById('evidenceSummary').innerHTML = `
     <div style="margin-bottom:12px;">

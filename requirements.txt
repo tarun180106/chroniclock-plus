@@ -7,3 +7,6 @@ matplotlib
 plotly
 streamlit
 pyreadstat
+fastapi
+uvicorn
+lifelines

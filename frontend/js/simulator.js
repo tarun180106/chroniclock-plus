@@ -40,11 +40,9 @@ function showNoDataState() {
 
 async function initSimulator() {
   try {
-    // Load participant #0 if no session data
-    if (!currentBiomarkers) {
-      currentBiomarkers = await Api.getSample(0);
-    }
-    wiFeatures = await Api.getWhatIfFeatures();
+    currentBiomarkers = AppState.currentBiomarkers;
+    wiFeatures = (await Api.getWhatIfFeatures())
+      .filter(f => f.key in currentBiomarkers);
     populateFeatureSelect();
     await updateSliderRange();
     setBaselineValues();
@@ -106,7 +104,7 @@ async function updateSliderRange() {
               Normal: ${ref.min}–${ref.max} ${ref.unit}
               &nbsp;·&nbsp;
               Slider bounded to ±${(currentRange.max - currentRange.current).toFixed(1)}
-              around participant's actual value
+              around the person's actual value
             </div>
           </div>`;
       } else {

@@ -163,6 +163,16 @@ function renderDimensions(dims) {
     }).join('');
   }
 
+  // A hand-entered patient has only the dimensions the short panel covers
+  if (!('immune' in dims)) {
+    document.getElementById('radarCard').style.display = 'none';
+    document.getElementById('dimNote').textContent =
+      'Immune and inflammatory scores are not available for a new patient because ' +
+      'they need tests outside the 10-biomarker form. Sub-model R² values: ' +
+      'Metabolic 0.436 (estimated age reported) · Haematological 0.198 (relative label reported).';
+    return;
+  }
+
   // Radar chart
   const radarCtx = document.getElementById('radarChart');
   if (!radarCtx) return;

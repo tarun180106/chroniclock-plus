@@ -86,7 +86,7 @@
         <div class="grid-2" style="gap:20px;">
 
           <!-- Radar chart -->
-          <div class="card">
+          <div class="card" id="radarCard">
             <div class="card-title" style="margin-bottom:16px;">Dimension Overview</div>
             <canvas id="radarChart" height="260"></canvas>
           </div>
@@ -104,7 +104,7 @@
 
         </div>
 
-        <div class="alert alert-info" style="margin-top:16px;">
+        <div class="alert alert-info" id="dimNote" style="margin-top:16px;">
           Sub-model R² values: Metabolic 0.458 (estimated age reported) ·
           Haematological 0.184 · Inflammatory 0.060 · Immune 0.036
           (relative labels reported for weak dimensions to avoid false precision).
