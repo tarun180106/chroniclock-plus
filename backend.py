@@ -23,6 +23,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.middleware("http")
+async def revalidate_files(request, call_next):
+    """Browsers must check for a newer file before reusing a saved one.
+
+    Without this they mix old and new pages, styles and scripts after an update.
+    Unchanged files still come back as a quick 304.
+    """
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
 class BiomarkerInput(BaseModel):
     # Optional fields are outside the short panel (QUICK_BIOMARKERS)
     chronological_age: float
