@@ -21,10 +21,12 @@ def get_slider_range(biomarkers: dict, feature: str) -> dict:
     """Returns the allowed slider range for this person and feature."""
     bounds = SLIDER_BOUNDS[feature]
     current = float(biomarkers[feature])
+    # No biomarker can go below zero. Whole steps keep the slider on `current`.
+    down = bounds["step"] * int(min(bounds["delta"], current) / bounds["step"] + 1e-9)
     return {
         "label": bounds["label"],
         "current": current,
-        "min": round(current - bounds["delta"], 2),
+        "min": round(current - down, 2),
         "max": round(current + bounds["delta"], 2),
         "step": bounds["step"],
     }

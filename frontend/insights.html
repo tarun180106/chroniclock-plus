@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Insights: ChroniClock+</title>
+<meta name="description" content="Which biomarkers moved the biological age estimate, and by how much."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"/>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="css/main.css"/>
+<link rel="stylesheet" href="css/components.css"/>
+<link rel="stylesheet" href="css/responsive.css"/>
+<!-- Hold the first paint until the whole page is in, so transitions never show it half built -->
+<link rel="expect" href="#page-end" blocking="render"/>
+</head>
+<body>
+<script src="js/common.js"></script>
+
+<main class="main">
+  <header class="page-head">
+    <h1>What moved the estimate</h1>
+    <p>How each biomarker shifted this result, and how separate body systems compare with people of the same age.</p>
+  </header>
+
+  <div id="person" class="person" hidden></div>
+  <div id="insightsContent">
+    <section class="card">
+      <div class="card-head"><h2>Six largest drivers</h2></div>
+      <div class="drivers" id="shapBars"></div>
+      <p class="card-note" id="topContributor"></p>
+    </section>
+    <p class="note" style="margin-top:16px">
+      These are SHAP values. They show what the model relied on, not what causes aging, and they are not diagnostic findings.
+    </p>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>By body system</h2>
+        <p>
+          Smaller models trained on groups of biomarkers. Metabolic is strong enough to give an age.
+          The others only show where the person sits among people of a similar age.
+        </p>
+      </div>
+      <div class="card" id="dimRows"></div>
+      <p class="note" id="dimNote"></p>
+    </section>
+  </div>
+</main>
+
+<script src="js/api.js"></script>
+<script src="js/insights.js"></script>
+<div id="page-end"></div>
+</body>
+</html>

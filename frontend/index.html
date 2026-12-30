@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ChroniClock+: biological age from a blood panel</title>
+<meta name="description" content="Estimate biological age from ten routine lab results and see which ones moved it."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"/>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="css/main.css"/>
+<link rel="stylesheet" href="css/components.css"/>
+<link rel="stylesheet" href="css/responsive.css"/>
+<!-- Hold the first paint until the whole page is in, so transitions never show it half built -->
+<link rel="expect" href="#page-end" blocking="render"/>
+</head>
+<body>
+<script src="js/common.js"></script>
+
+<main class="main">
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Biological age from a routine blood panel</h1>
+      <p>
+        Enter ten common lab results and measurements. ChroniClock+ estimates how old
+        they look, compares that with actual age and shows which ones moved the estimate.
+      </p>
+      <div class="actions">
+        <a href="analysis.html" class="btn btn-primary btn-lg">Analyse a patient</a>
+        <a href="research.html" class="btn btn-secondary btn-lg">Read the validation</a>
+      </div>
+    </div>
+
+    <!-- Real model output for participant 0001 of the dataset -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Example: participant 0001</h2>
+        <span class="muted num" style="font-size:13px">NHANES 2017–2018</span>
+      </div>
+      <dl class="report-top">
+        <div class="figure figure-lg"><dt>Biological age</dt><dd class="younger">60.2</dd></div>
+        <div class="figure"><dt>Aging gap</dt><dd class="younger">&minus;5.8 <small>years</small></dd></div>
+      </dl>
+      <div id="exampleScale"></div>
+      <div class="drivers drivers-sm" id="exampleDrivers"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>What the report tells you</h2></div>
+    <div class="ruled ruled-3">
+      <div>
+        <h3>Biological age</h3>
+        <p>The age at which these blood results and body measurements are typical, learned from 4,865 adults in the NHANES survey.</p>
+      </div>
+      <div>
+        <h3>Aging gap</h3>
+        <p>Biological age minus actual age. Above zero, the results resemble someone older. Below zero, someone younger.</p>
+      </div>
+      <div>
+        <h3>Drivers</h3>
+        <p>How many years each biomarker added or removed for this one person, calculated with SHAP values.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>How it works</h2></div>
+    <div class="ruled">
+      <div><span class="num">1</span><h3>Choose a patient</h3><p>Enter a new patient, or open a participant from the dataset</p></div>
+      <div><span class="num">2</span><h3>Get the estimate</h3><p>Biological age and the gap to actual age</p></div>
+      <div><span class="num">3</span><h3>See the drivers</h3><p>The biomarkers with the largest effect on the result</p></div>
+      <div><span class="num">4</span><h3>Test a change</h3><p>Move one biomarker and watch the estimate respond</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>How accurate it is</h2>
+      <p>Measured on the 20% of participants the model never saw in training.</p>
+    </div>
+    <div class="card">
+      <table class="table">
+        <thead><tr><th>Model</th><th>Biomarkers</th><th class="r">Average error</th><th class="r">R²</th></tr></thead>
+        <tbody>
+          <tr><td>Full panel, used for dataset participants</td><td>22</td><td class="r">8.94 years</td><td class="r">0.608</td></tr>
+          <tr><td>Short panel, used for new patients</td><td>10</td><td class="r">9.38 years</td><td class="r">0.565</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      Both models also use gender and ethnicity. ChroniClock+ is a final-year academic project
+      built on public NHANES data. Its output is a statistical estimate and is
+      <strong>not intended for diagnosis or treatment decisions</strong>.
+    </p>
+  </section>
+</main>
+
+<script src="js/api.js"></script>
+<script src="js/overview.js"></script>
+<div id="page-end"></div>
+</body>
+</html>

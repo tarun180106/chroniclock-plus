@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Simulator: ChroniClock+</title>
+<meta name="description" content="Change one biomarker and see how the biological age estimate responds."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"/>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="css/main.css"/>
+<link rel="stylesheet" href="css/components.css"/>
+<link rel="stylesheet" href="css/responsive.css"/>
+<!-- Hold the first paint until the whole page is in, so transitions never show it half built -->
+<link rel="expect" href="#page-end" blocking="render"/>
+</head>
+<body>
+<script src="js/common.js"></script>
+
+<main class="main">
+  <header class="page-head">
+    <h1>Biomarker simulator</h1>
+    <p>Change one biomarker and see how the estimate responds, with everything else held fixed.</p>
+  </header>
+
+  <div id="person" class="person" hidden></div>
+  <div id="simulatorContent">
+    <div class="split">
+      <section class="card">
+        <label class="label" for="featureSelect">Biomarker</label>
+        <select id="featureSelect"></select>
+        <div class="figure" style="margin:24px 0 8px">
+          <div class="label" style="margin:0" id="sliderLabel">Value</div>
+          <output id="sliderValDisplay" for="bioSlider" style="font-size:28px;line-height:36px;font-weight:500;font-variant-numeric:tabular-nums"></output>
+        </div>
+        <input type="range" id="bioSlider" aria-labelledby="sliderLabel"/>
+        <div class="ends"><span id="sliderMin"></span><span id="sliderMax"></span></div>
+        <div id="referenceBar" style="margin-top:28px"></div>
+      </section>
+
+      <section class="card" aria-live="polite">
+        <div class="card-head"><h2>Effect on the estimate</h2></div>
+        <dl class="compare">
+          <div class="figure"><dt>Current</dt><dd id="origBioAge">–</dd></div>
+          <div class="figure"><dt>Simulated</dt><dd id="simBioAge">–</dd></div>
+          <div class="figure"><dt>Change</dt><dd id="simChange">–</dd></div>
+        </dl>
+        <div id="simScale" style="margin-top:16px"></div>
+        <p class="card-note" id="simCaveat"></p>
+      </section>
+    </div>
+    <p class="note" style="margin-top:16px">
+      This shows how sensitive the model is. It does not predict the health effect of changing a biomarker and is not medical advice.
+    </p>
+  </div>
+</main>
+
+<script src="js/api.js"></script>
+<script src="js/simulator.js"></script>
+<div id="page-end"></div>
+</body>
+</html>

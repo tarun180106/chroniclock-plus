@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Biological age: ChroniClock+</title>
+<meta name="description" content="Estimate biological age for a new patient or a dataset participant."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"/>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="css/main.css"/>
+<link rel="stylesheet" href="css/components.css"/>
+<link rel="stylesheet" href="css/responsive.css"/>
+<!-- Hold the first paint until the whole page is in, so transitions never show it half built -->
+<link rel="expect" href="#page-end" blocking="render"/>
+</head>
+<body>
+<script src="js/common.js"></script>
+
+<main class="main">
+  <header class="page-head">
+    <h1>Biological age</h1>
+    <p>Estimate biological age from lab results and compare it with actual age.</p>
+  </header>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Patient data</h2>
+      <div class="segmented" role="group" aria-label="Patient data source">
+        <button type="button" id="modeExisting" aria-pressed="true">Dataset participant</button>
+        <button type="button" id="modeNew" aria-pressed="false">New patient</button>
+      </div>
+    </div>
+
+    <form id="participantPicker" class="picker">
+      <div class="field">
+        <label for="participantNumber">Participant</label>
+        <input type="number" id="participantNumber" min="1" max="4865" step="1" value="1" required/>
+      </div>
+      <div>
+        <input type="range" id="sampleSlider" min="1" max="4865" value="1" aria-label="Browse participants"/>
+        <div class="ends"><span>1</span><span id="sampleMax">4865</span></div>
+      </div>
+      <button type="submit" id="analyseBtn" class="btn btn-primary">Analyse participant</button>
+    </form>
+
+    <form id="patientForm" hidden>
+      <p class="note">
+        These ten biomarkers have the largest effect on the estimate. All fields are required.
+        Check that the units match the lab report.
+      </p>
+      <div id="patientFields"></div>
+      <div class="actions" style="margin-top:24px">
+        <button type="submit" id="patientSubmit" class="btn btn-primary">Calculate biological age</button>
+        <button type="reset" class="btn btn-secondary">Clear</button>
+      </div>
+    </form>
+  </section>
+
+  <div id="analysisError" class="message" role="alert" style="margin-top:16px" hidden></div>
+
+  <section id="resultsSection" style="margin-top:16px;scroll-margin-top:72px" aria-live="polite" hidden>
+    <div class="card">
+      <div class="card-head">
+        <h2 id="resultName"></h2>
+        <span class="muted" id="resultModel" style="font-size:14px"></span>
+      </div>
+      <dl class="report-top">
+        <div class="figure figure-lg"><dt>Biological age</dt><dd id="heroAge"></dd></div>
+        <div class="figure"><dt>Actual age</dt><dd id="chronoAge"></dd></div>
+        <div class="figure"><dt>Aging gap</dt><dd id="gapVal"></dd></div>
+        <div class="figure"><dt>Aging pattern</dt><dd id="interpVal"></dd></div>
+      </dl>
+      <div id="ageScale" style="margin-top:16px"></div>
+      <p class="card-note" id="interpText"></p>
+    </div>
+    <div class="actions" style="margin-top:16px">
+      <a href="insights.html" class="btn btn-secondary">See what drove this</a>
+      <a href="simulator.html" class="btn btn-secondary">Test a change</a>
+    </div>
+  </section>
+</main>
+
+<script src="js/api.js"></script>
+<script src="js/analysis.js"></script>
+<div id="page-end"></div>
+</body>
+</html>

@@ -3,355 +3,43 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Supplement Simulator — ChroniClock+</title>
+<title>Supplements: ChroniClock+</title>
+<meta name="description" content="Apply published supplement effects to a patient and re-run the biological age model."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"/>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
 <link rel="stylesheet" href="css/main.css"/>
 <link rel="stylesheet" href="css/components.css"/>
 <link rel="stylesheet" href="css/responsive.css"/>
+<!-- Hold the first paint until the whole page is in, so transitions never show it half built -->
+<link rel="expect" href="#page-end" blocking="render"/>
 </head>
 <body>
+<script src="js/common.js"></script>
 
-<div class="main">
-  <div class="page-header">
-    <div class="breadcrumb">ChroniClock+ · Supplement Simulator</div>
-    <h1>Longevity Supplement Simulator</h1>
-    <p class="subtitle">
-      Explore how evidence-based longevity compounds may shift biological age
-      by applying published meta-analysis biomarker effect sizes to your profile.
+<main class="main">
+  <header class="page-head">
+    <h1>Supplement simulator</h1>
+    <p>Apply the average biomarker effect reported in published trials to this patient and run the model again.</p>
+  </header>
+
+  <div id="person" class="person" hidden></div>
+  <div id="supplementContent">
+    <div class="split">
+      <div class="choices" id="supplementList" role="group" aria-label="Supplement"></div>
+      <section class="card" id="supplementResult" aria-live="polite"></section>
+    </div>
+    <p class="note" style="margin-top:16px">
+      Effects are population averages from meta-analyses, and individual response varies widely.
+      This is a model sensitivity tool, not a treatment recommendation.
+      <strong>Talk to a healthcare provider before starting any supplement.</strong>
     </p>
   </div>
-
-  <div class="content">
-
-    <div class="alert alert-warning" style="margin-bottom:24px;">
-      <strong>Important disclaimer.</strong> Biomarker changes are based on
-      population-level weighted mean differences from published meta-analyses.
-      Individual response varies substantially. This is a model sensitivity tool,
-      not a treatment recommendation. Consult a healthcare provider before
-      starting any supplement regimen.
-    </div>
-
-    <!-- No data state -->
-    <div id="noDataState" style="display:none;">
-      <div class="empty-state">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-             stroke="currentColor" stroke-width="1.5">
-          <path stroke-linecap="round" stroke-linejoin="round"
-            d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5
-               14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301
-               24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659
-               1.591L19.8 15.3"/>
-        </svg>
-        <h3>No analysis data available</h3>
-        <p>Run a biological age analysis first, then return here.</p>
-        <a href="analysis.html" class="btn btn-primary" style="margin-top:8px">
-          Go to Analysis
-        </a>
-      </div>
-    </div>
-
-    <!-- Main content -->
-    <div id="mainContent">
-
-      <!-- Supplement grid -->
-      <div class="section">
-        <div class="section-header">
-          <div>
-            <div class="section-title">Select a Supplement</div>
-            <div class="section-desc">
-              Each card shows the compound, its mechanism, evidence base,
-              and biomarkers it affects in our model.
-            </div>
-          </div>
-        </div>
-        <div class="grid-2" id="supplementGrid" style="gap:16px;"></div>
-      </div>
-
-      <!-- Result section -->
-      <div id="resultSection" style="display:none;margin-top:8px;">
-        <div class="divider"></div>
-
-        <div class="section-title" style="margin-bottom:20px;"
-             id="resultTitle">Simulation Result</div>
-
-        <!-- Age comparison -->
-        <div class="card card-lg" style="margin-bottom:16px;">
-          <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;
-                      gap:16px;align-items:center;">
-
-            <div style="text-align:center;">
-              <div class="metric-label" style="margin-bottom:8px;">
-                Current Biological Age
-              </div>
-              <div style="font-family:'Manrope',sans-serif;font-size:44px;
-                          font-weight:800;letter-spacing:-1.5px;
-                          color:var(--text-primary);" id="origAge">—</div>
-              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">
-                years
-              </div>
-            </div>
-
-            <div style="font-size:24px;color:var(--text-muted);">→</div>
-
-            <div style="text-align:center;">
-              <div class="metric-label" style="margin-bottom:8px;">
-                Simulated Biological Age
-              </div>
-              <div style="font-family:'Manrope',sans-serif;font-size:44px;
-                          font-weight:800;letter-spacing:-1.5px;
-                          transition:color 0.3s;" id="simAge">—</div>
-              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">
-                years
-              </div>
-            </div>
-
-            <div style="font-size:24px;color:var(--text-muted);">=</div>
-
-            <div style="text-align:center;">
-              <div class="metric-label" style="margin-bottom:8px;">
-                Estimated Age Change
-              </div>
-              <div style="font-family:'Manrope',sans-serif;font-size:44px;
-                          font-weight:800;letter-spacing:-1.5px;
-                          transition:color 0.3s;" id="ageChange">—</div>
-              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">
-                years
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- Applied changes -->
-        <div class="grid-2" style="gap:16px;margin-bottom:16px;">
-          <div class="card">
-            <div class="card-title" style="margin-bottom:14px;">
-              Biomarker Changes Applied
-            </div>
-            <div id="appliedChanges"></div>
-            <div style="margin-top:12px;font-size:11.5px;color:var(--text-muted);
-                        padding:8px;background:var(--bg-overlay);
-                        border-radius:var(--r-sm);
-                        border-left:3px solid var(--amber);">
-              Values are population-level weighted mean differences from
-              published meta-analyses. Individual response will vary.
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title" style="margin-bottom:14px;">
-              Evidence Summary
-            </div>
-            <div id="evidenceSummary"></div>
-          </div>
-        </div>
-
-        <div class="alert alert-info">
-          This simulation applies the meta-analysis effect size directly to
-          this person's biomarker values and re-runs the ChroniClock+ model.
-          The result represents model sensitivity to those biomarker changes,
-          not a guaranteed clinical outcome.
-        </div>
-      </div>
-
-    </div>
-  </div>
-</div>
+</main>
 
 <script src="js/api.js"></script>
-<script src="js/common.js"></script>
-<script>
-let supplements = [];
-let selectedId = null;
-let currentBiomarkers = null;
-
-const BIOMARKER_LABELS = {
-  LBXHSCRP: 'C-reactive protein (CRP)',
-  LBXSGL: 'Fasting glucose',
-  LBXGH: 'HbA1c',
-  BMXBMI: 'BMI',
-  LBXRDW: 'Red cell distribution width (RDW)',
-  LBXMCVSI: 'Mean cell volume (MCV)',
-  LBXHGB: 'Hemoglobin',
-};
-
-document.addEventListener('DOMContentLoaded', async () => {
-  // Use the last analysed person, or participant #0 if there is none
-  try {
-    currentBiomarkers = AppState.load()
-      ? AppState.currentBiomarkers
-      : await Api.getSample(0);
-  } catch (err) {
-    document.getElementById('supplementGrid').innerHTML =
-      `<div class="alert alert-error">Cannot connect to API: ${err.message}</div>`;
-    return;
-  }
-
-  try {
-    const res = await fetch(`${API}/api/supplements`);
-    supplements = await res.json();
-    renderSupplementGrid();
-  } catch (err) {
-    document.getElementById('supplementGrid').innerHTML =
-      `<div class="alert alert-error">Failed to load supplements: ${err.message}</div>`;
-  }
-
-  // Show main content, hide no-data state
-  document.getElementById('mainContent').style.display = 'block';
-  document.getElementById('noDataState').style.display = 'none';
-});
-
-function renderSupplementGrid() {
-  const grid = document.getElementById('supplementGrid');
-  grid.innerHTML = supplements.map(s => `
-    <div class="card" id="card-${s.id}" style="cursor:pointer;
-         transition:border-color 0.2s,transform 0.15s;"
-         onclick="selectSupplement('${s.id}')">
-      <div style="display:flex;justify-content:space-between;
-                  align-items:flex-start;margin-bottom:12px;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <div style="width:10px;height:10px;border-radius:50%;
-                      background:${s.color};flex-shrink:0;"></div>
-          <span style="font-size:13.5px;font-weight:700;
-                       color:var(--text-primary);">${s.name}</span>
-        </div>
-        <span class="badge badge-${evidenceBadge(s.evidence_level)}">
-          ${s.evidence_level}
-        </span>
-      </div>
-      <p style="font-size:12.5px;color:var(--text-muted);
-                line-height:1.6;margin-bottom:12px;">${s.description}</p>
-      <div style="font-size:12px;color:var(--text-secondary);
-                  line-height:1.5;margin-bottom:12px;">${s.mechanism}</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        ${Object.keys(s.biomarker_changes).map(k =>
-          `<span class="badge badge-neutral" style="font-size:10px;">
-            ${BIOMARKER_LABELS[k] || k}
-            ${s.biomarker_changes[k] > 0 ? '↑' : '↓'}
-          </span>`
-        ).join('')}
-      </div>
-      <div style="margin-top:12px;padding-top:10px;
-                  border-top:1px solid var(--border);
-                  font-size:11px;color:var(--text-muted);">
-        <strong>Dose:</strong> ${s.typical_dose} &nbsp;·&nbsp;
-        <strong>Duration:</strong> ${s.duration}
-      </div>
-    </div>
-  `).join('');
-}
-
-function evidenceBadge(level) {
-  if (level.includes('Strong')) return 'emerald';
-  if (level.includes('Moderate')) return 'amber';
-  return 'neutral';
-}
-
-async function selectSupplement(id) {
-  selectedId = id;
-  const supp = supplements.find(s => s.id === id);
-
-  supplements.forEach(s => {
-    const card = document.getElementById(`card-${s.id}`);
-    if (card) {
-      card.style.borderColor = s.id === id ? supp.color : 'var(--border)';
-      card.style.transform = s.id === id ? 'translateY(-2px)' : 'none';
-    }
-  });
-
-  document.getElementById('resultSection').style.display = 'none';
-
-  try {
-    const res = await fetch(`${API}/api/supplement-simulate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        biomarkers: currentBiomarkers,
-        biomarker_changes: supp.biomarker_changes
-      })
-    });
-    const data = await res.json();
-    renderResult(supp, data);
-  } catch (err) {
-    console.error('Simulation failed:', err);
-  }
-}
-
-function renderResult(supp, data) {
-  document.getElementById('resultTitle').textContent =
-    'Simulation: ' + supp.name;
-
-  const origAge = data.original.biological_age;
-  const simAge  = data.simulated.biological_age;
-  const change  = data.age_change;
-
-  document.getElementById('origAge').textContent = origAge.toFixed(1);
-
-  const simEl = document.getElementById('simAge');
-  simEl.textContent = simAge.toFixed(1);
-  simEl.style.color = change < 0 ? 'var(--emerald)' : 'var(--coral)';
-
-  const chEl = document.getElementById('ageChange');
-  chEl.textContent = (change >= 0 ? '+' : '') + change.toFixed(1);
-  chEl.style.color = change < 0 ? 'var(--emerald)' : 'var(--coral)';
-
-  const changesEl = document.getElementById('appliedChanges');
-  changesEl.innerHTML = Object.entries(data.applied_changes).map(([k, v]) => `
-    <div style="display:flex;justify-content:space-between;align-items:center;
-                padding:8px 0;border-bottom:1px solid var(--border);">
-      <div style="font-size:12.5px;color:var(--text-secondary);">
-        ${BIOMARKER_LABELS[k] || k}
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <span style="font-size:12px;color:var(--text-muted);">
-          ${v.original?.toFixed(2)} →
-        </span>
-        <span style="font-size:12.5px;font-weight:600;
-                     color:${v.delta < 0 ? 'var(--emerald)' : 'var(--coral)'}">
-          ${v.new?.toFixed(2)}
-          (${v.delta > 0 ? '+' : ''}${v.delta})
-        </span>
-      </div>
-    </div>
-  `).join('');
-
-  const skipped = Object.keys(supp.biomarker_changes)
-    .filter(k => !(k in data.applied_changes))
-    .map(k => BIOMARKER_LABELS[k] || k);
-  if (skipped.length) {
-    changesEl.innerHTML += `
-      <div class="alert alert-warning" style="margin-top:12px;">
-        <strong>Partial simulation.</strong> This supplement also affects
-        ${skipped.join(', ')}, which was not entered for this patient,
-        so that effect is not included in the result.
-      </div>`;
-  }
-
-  document.getElementById('evidenceSummary').innerHTML = `
-    <div style="margin-bottom:12px;">
-      <div style="font-size:11px;color:var(--text-muted);
-                  text-transform:uppercase;letter-spacing:0.6px;
-                  margin-bottom:4px;">Evidence base</div>
-      <div style="font-size:13px;color:var(--text-secondary);">${supp.evidence}</div>
-    </div>
-    <div style="margin-bottom:12px;">
-      <div style="font-size:11px;color:var(--text-muted);
-                  text-transform:uppercase;letter-spacing:0.6px;
-                  margin-bottom:4px;">Evidence level</div>
-      <span class="badge badge-${evidenceBadge(supp.evidence_level)}">
-        ${supp.evidence_level}
-      </span>
-    </div>
-    <div style="font-size:12.5px;color:var(--text-muted);
-                line-height:1.6;padding:10px;background:var(--bg-overlay);
-                border-radius:var(--r-sm);">
-      ${supp.notes}
-    </div>`;
-
-  document.getElementById('resultSection').style.display = 'block';
-  document.getElementById('resultSection')
-    .scrollIntoView({ behavior: 'smooth' });
-}
-</script>
-
+<script src="js/supplement.js"></script>
+<div id="page-end"></div>
 </body>
 </html>

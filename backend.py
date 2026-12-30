@@ -156,7 +156,7 @@ def get_supplements():
         {
             "id": "nad_precursor",
             "name": "NAD+ Precursor (NMN/NR)",
-            "description": "Nicotinamide mononucleotide - supports cellular NAD+ levels",
+            "description": "Nicotinamide mononucleotide, supports cellular NAD+ levels",
             "mechanism": "NAD+ precursors support mitochondrial function and sirtuin activity. Meta-analysis evidence suggests anti-inflammatory effects via CRP reduction.",
             "evidence": "45 RCTs, n=9256 (Springer Nutrition and Metabolism, 2024)",
             "evidence_level": "Moderate",
@@ -173,7 +173,7 @@ def get_supplements():
         {
             "id": "resveratrol",
             "name": "Trans-Resveratrol",
-            "description": "Polyphenol found in red grapes - activates sirtuin pathways",
+            "description": "Polyphenol found in red grapes, activates sirtuin pathways",
             "mechanism": "Resveratrol activates SIRT1 and AMPK, reducing NF-kB-mediated inflammation. Most consistent effect is reduction of CRP.",
             "evidence": "35 RCTs meta-analysis (PubMed, 2021); 15 meta-analyses pooled (2022)",
             "evidence_level": "Moderate",
@@ -233,7 +233,7 @@ def supplement_simulate(body: dict):
     modified = copy.deepcopy(biomarkers)
     for key, delta in changes.items():
         if key in modified:
-            modified[key] = modified[key] + delta
+            modified[key] = max(0.0, modified[key] + delta)
     from predict import predict as _predict
     original = _predict(biomarkers)
     simulated = _predict(modified)
@@ -241,9 +241,9 @@ def supplement_simulate(body: dict):
         k: {
             "original": biomarkers.get(k),
             "new": modified.get(k),
-            "delta": delta
+            "delta": round(modified[k] - biomarkers[k], 2)
         }
-        for k, delta in changes.items() if k in biomarkers
+        for k in changes if k in biomarkers
     }
     return {
         "original": original,

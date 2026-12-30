@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Research: ChroniClock+</title>
+<meta name="description" content="How the ChroniClock+ model was built and tested against mortality data."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"/>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="css/main.css"/>
+<link rel="stylesheet" href="css/components.css"/>
+<link rel="stylesheet" href="css/responsive.css"/>
+<!-- Hold the first paint until the whole page is in, so transitions never show it half built -->
+<link rel="expect" href="#page-end" blocking="render"/>
+</head>
+<body>
+<script src="js/common.js"></script>
+
+<main class="main">
+  <header class="page-head">
+    <h1>Research and validation</h1>
+    <p>How the model was built, how accurate it is, and whether the aging gap relates to real health outcomes.</p>
+  </header>
+
+  <section>
+    <div class="section-head">
+      <h2>The model</h2>
+      <p>A LightGBM regressor trained to predict actual age from clinical biomarkers. The aging gap is the output of interest.</p>
+    </div>
+    <div class="split">
+      <div class="card">
+        <table class="table facts">
+          <tr><th scope="row">Dataset</th><td>NHANES <span style="white-space:nowrap">2017–2018</span></td></tr>
+          <tr><th scope="row">Participants</th><td>4,865 adults aged 20 and over</td></tr>
+          <tr><th scope="row">Inputs</th><td>22 biomarkers, gender and ethnicity</td></tr>
+          <tr><th scope="row">Target</th><td>Actual age (RIDAGEYR)</td></tr>
+          <tr><th scope="row">Train and test split</th><td>80% and 20%</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <table class="table">
+          <thead><tr><th>Performance on the test split</th><th class="r">Average error</th><th class="r">R²</th></tr></thead>
+          <tbody>
+            <tr><td>Linear regression baseline</td><td class="r">11.56 years</td><td class="r">0.384</td></tr>
+            <tr><td>Full panel, 22 biomarkers</td><td class="r">8.94 years</td><td class="r">0.608</td></tr>
+            <tr><td>Short panel, 10 biomarkers</td><td class="r">9.38 years</td><td class="r">0.565</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="note">
+      <strong>PhenoAge benchmark.</strong> The Levine et al. (2018) PhenoAge formula was computed on the same
+      participants as an outside reference. It correlates with actual age at r = 0.913, in line with published
+      results, because age is itself a term in that formula.
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Mortality validation</h2>
+      <p>A Cox proportional hazards analysis of whether the aging gap predicts death from any cause, after adjusting for actual age.</p>
+    </div>
+    <div class="card">
+      <p style="font-size:20px;line-height:30px;max-width:44ch">
+        A larger aging gap was linked to higher mortality at the same actual age
+      </p>
+      <div class="age-scale" style="margin-top:12px" role="img" aria-label="Hazard ratio 1.68, 95% confidence interval 1.22 to 2.32. A ratio of 1 means no effect.">
+        <div class="ruler">
+          <div class="ruler-band is-older" style="left:30.44%;width:46.36%"></div>
+          <svg aria-hidden="true"><line class="axis" x1="0" x2="100%" y1="100%" y2="100%"/><line  x1="0.0%" x2="0.0%" y1="60%" y2="100%"/><line  x1="8.5%" x2="8.5%" y1="60%" y2="100%"/><line class="major" x1="16.1%" x2="16.1%" y1="20%" y2="100%"/><line  x1="22.97%" x2="22.97%" y1="60%" y2="100%"/><line  x1="29.25%" x2="29.25%" y1="60%" y2="100%"/><line  x1="35.02%" x2="35.02%" y1="60%" y2="100%"/><line  x1="40.37%" x2="40.37%" y1="60%" y2="100%"/><line class="major" x1="45.34%" x2="45.34%" y1="20%" y2="100%"/><line  x1="50.0%" x2="50.0%" y1="60%" y2="100%"/><line  x1="54.37%" x2="54.37%" y1="60%" y2="100%"/><line  x1="58.5%" x2="58.5%" y1="60%" y2="100%"/><line  x1="62.4%" x2="62.4%" y1="60%" y2="100%"/><line class="major" x1="66.1%" x2="66.1%" y1="20%" y2="100%"/><line  x1="69.62%" x2="69.62%" y1="60%" y2="100%"/><line  x1="72.97%" x2="72.97%" y1="60%" y2="100%"/><line  x1="76.18%" x2="76.18%" y1="60%" y2="100%"/><line  x1="79.25%" x2="79.25%" y1="60%" y2="100%"/><line class="major" x1="82.19%" x2="82.19%" y1="20%" y2="100%"/><line  x1="85.02%" x2="85.02%" y1="60%" y2="100%"/><line  x1="87.74%" x2="87.74%" y1="60%" y2="100%"/><line  x1="90.37%" x2="90.37%" y1="60%" y2="100%"/><line  x1="92.9%" x2="92.9%" y1="60%" y2="100%"/><line class="major" x1="95.34%" x2="95.34%" y1="20%" y2="100%"/><line  x1="97.71%" x2="97.71%" y1="60%" y2="100%"/><line  x1="100.0%" x2="100.0%" y1="60%" y2="100%"/></svg>
+          <span class="ruler-num" style="left:16.1%">1</span><span class="ruler-num" style="left:45.34%">1.5</span><span class="ruler-num" style="left:66.1%">2</span><span class="ruler-num" style="left:82.19%">2.5</span><span class="ruler-num" style="left:95.34%">3</span>
+          <div class="ruler-pin" style="left:16.1%"></div>
+          <div class="tag" style="left:16.1%;transform:translateX(-16.1%)">No effect</div>
+          <div class="ruler-pin older" style="left:53.52%;background:currentColor"></div>
+          <div class="tag older" style="left:53.52%;transform:translateX(-50%)">Hazard ratio <b>1.68</b></div>
+        </div>
+      </div>
+      <dl class="report-top" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:start;margin-top:8px">
+        <div class="figure"><dt>Hazard ratio</dt><dd>1.68</dd><dd>per SD, about 8 years</dd></div>
+        <div class="figure"><dt>95% interval</dt><dd>1.22–2.32</dd></div>
+        <div class="figure"><dt>p-value</dt><dd>0.0016</dd></div>
+        <div class="figure"><dt>Concordance</dt><dd>0.82</dd></div>
+      </dl>
+      <div class="card-note prose">
+        <p>
+          Each standard deviation increase in the aging gap, about 8 years, was associated with a 68%
+          higher all-cause mortality hazard, independent of actual age. This suggests the gap captures
+          information that actual age alone does not. In this dataset, two people of the same age with
+          different gaps had different mortality risk.
+        </p>
+        <p>This analysis used the full 22-biomarker model, not the short panel used for new patients.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>Limitations</h2></div>
+    <ul class="plain-list">
+      <li><strong>Short follow-up.</strong> Mortality data runs only to December 2019, about 9 months on average, with 56 deaths among 4,780 people. That limits statistical power.</li>
+      <li><strong>Cross-sectional data.</strong> The model learns which biomarker patterns are typical at each age. It does not follow anyone over time.</li>
+      <li><strong>Sample restriction.</strong> Participants needed complete fasting biochemistry data, so they may not represent all US adults.</li>
+      <li><strong>Preliminary finding.</strong> The result needs to be repeated in independent groups with longer follow-up.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>Future work</h2></div>
+    <div class="ruled">
+      <div><h3>Earlier NHANES cycles</h3><p>Extend the mortality analysis to 2009–2014 for more than 10 years of follow-up and many more events</p></div>
+      <div><h3>Lifestyle data</h3><p>Add questionnaire answers on smoking, alcohol and physical activity</p></div>
+      <div><h3>Age and sex groups</h3><p>Test whether the gap predicts equally well across decades of age and by sex</p></div>
+      <div><h3>Manuscript</h3><p>Submit a preprint to medRxiv covering the method and the mortality results</p></div>
+    </div>
+  </section>
+</main>
+
+<script src="js/api.js"></script>
+<div id="page-end"></div>
+</body>
+</html>

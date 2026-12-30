@@ -3,7 +3,8 @@
    All backend communication is centralized here.
    ============================================================ */
 
-const API = 'http://localhost:8000';
+// Same server as the page; falls back to the local server when opened as a file
+const API = location.protocol === 'file:' ? 'http://localhost:8000' : '';
 
 const Api = {
   /**
@@ -83,13 +84,37 @@ const Api = {
     if (!res.ok) throw new Error(`Simulation failed: ${res.status}`);
     return res.json();
   },
+
+  /**
+   * Supplements and their published biomarker effects.
+   * GET /api/supplements
+   */
+  async getSupplements() {
+    const res = await fetch(`${API}/api/supplements`);
+    if (!res.ok) throw new Error(`Failed to load supplements: ${res.status}`);
+    return res.json();
+  },
+
+  /**
+   * Re-run the model with a supplement's biomarker changes applied.
+   * POST /api/supplement-simulate
+   */
+  async simulateSupplement(biomarkers, changes) {
+    const res = await fetch(`${API}/api/supplement-simulate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ biomarkers, biomarker_changes: changes }),
+    });
+    if (!res.ok) throw new Error(`Simulation failed: ${res.status}`);
+    return res.json();
+  },
 };
 
 /* ── Connection check ─────────────────────────────────────── */
 async function checkApiConnection() {
   try {
-    await fetch(`${API}/api/whatif-features`, { signal: AbortSignal.timeout(3000) });
-    return true;
+    const res = await fetch(`${API}/api/whatif-features`, { signal: AbortSignal.timeout(3000) });
+    return res.ok;
   } catch {
     return false;
   }

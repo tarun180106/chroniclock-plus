@@ -1,251 +1,137 @@
 /* ============================================================
    ChroniClock+ Common — common.js
-   Shared utilities: navigation, error handling, helpers.
+   Loaded first in <body>, so the sidebar is there from the first paint.
    ============================================================ */
 
-/* ── Navigation ──────────────────────────────────────────── */
-function initNav() {
-  const current = window.location.pathname.split('/').pop() || 'index.html';
-  document.querySelectorAll('.nav-link').forEach(link => {
-    const href = link.getAttribute('href');
-    if (href === current || (current === '' && href === 'index.html')) {
-      link.classList.add('active');
-    }
+/* ── Sidebar ─────────────────────────────────────────────── */
+const icon = (paths) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+const WORDMARK = `
+  <a href="index.html" class="wordmark">
+    ${icon('<circle cx="12" cy="12" r="10"/><path d="M12 2v3M22 12h-3M12 22v-3M2 12h3M12 7.5V12l3.5 2"/>')}
+    ChroniClock+
+  </a>`;
+
+const NAV = [
+  ['Patient', [
+    ['index.html', 'Overview', '<path d="M3 10.2 12 3l9 7.2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9.5 21v-7h5v7"/>'],
+    ['analysis.html', 'Biological age', '<path d="M14.5 2v17.5a2.5 2.5 0 0 1-5 0V2M8.5 2h7M14.5 14h-5"/>'],
+    ['insights.html', 'Insights', '<path d="M3 3v16a2 2 0 0 0 2 2h16M7 16h8M7 11h12M7 6h3"/>'],
+    ['simulator.html', 'Simulator', '<path d="M3 6h9M18 6h3M3 12h2M11 12h10M3 18h11M20 18h1"/><circle cx="15" cy="6" r="3"/><circle cx="8" cy="12" r="3"/><circle cx="17" cy="18" r="3"/>'],
+    ['supplement.html', 'Supplements', '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7"/>'],
+  ]],
+  ['Method', [
+    ['research.html', 'Research', '<path d="M10 2v6a2 2 0 0 1-.25 1L4.2 19a2 2 0 0 0 1.8 3h12a2 2 0 0 0 1.8-3L14.25 9A2 2 0 0 1 14 8V2M6.5 15h11M8.5 2h7"/>'],
+    ['about.html', 'About', '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'],
+  ]],
+];
+
+(function mountSidebar() {
+  const current = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const link = ([href, label, paths]) => `
+    <a href="${href}" class="nav-link" ${href === current ? 'aria-current="page"' : ''}>
+      ${href === current ? '<i class="nav-mark"></i>' : ''}${icon(paths)}${label}
+    </a>`;
+
+  document.body.insertAdjacentHTML('afterbegin', `
+    <header class="topbar">
+      ${WORDMARK}
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="sidebar">
+        ${icon('<path d="M4 7h16M4 12h16M4 17h16"/>')}
+      </button>
+    </header>
+    <nav class="sidebar" id="sidebar" aria-label="Main">
+      ${WORDMARK}
+      ${NAV.map(([label, links]) => `
+        <div class="nav-group">
+          <div class="nav-label">${label}</div>
+          ${links.map(link).join('')}
+        </div>`).join('')}
+      <div class="sidebar-foot">
+        <div class="server" id="serverStatus" role="status">Checking model server</div>
+        Research prototype, not for clinical use
+      </div>
+    </nav>
+    <div class="scrim"></div>`);
+
+  const sidebar = document.getElementById('sidebar');
+  const scrim = document.querySelector('.scrim');
+  const button = document.querySelector('.menu-btn');
+  const setOpen = (open) => {
+    sidebar.classList.toggle('open', open);
+    scrim.classList.toggle('open', open);
+    button.setAttribute('aria-expanded', String(open));
+  };
+  button.addEventListener('click', () => setOpen(!sidebar.classList.contains('open')));
+  scrim.addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && sidebar.classList.contains('open')) { setOpen(false); button.focus(); }
   });
 
-  const toggle = document.querySelector('.mobile-toggle');
-  const sidebar = document.querySelector('.sidebar');
-  const overlay = document.querySelector('.sidebar-overlay');
+  window.addEventListener('load', async () => {
+    const up = await checkApiConnection();
+    const el = document.getElementById('serverStatus');
+    el.dataset.state = up ? 'up' : 'down';
+    el.textContent = up ? 'Model server connected' : 'Model server offline';
+  });
+})();
 
-  if (toggle && sidebar) {
-    toggle.addEventListener('click', () => {
-      sidebar.classList.toggle('open');
-      overlay && overlay.classList.toggle('visible');
-    });
-    overlay && overlay.addEventListener('click', () => {
-      sidebar.classList.remove('open');
-      overlay.classList.remove('visible');
-    });
-  }
+/* ── Page transitions ────────────────────────────────────────
+   main.css cross-fades pages where the browser can. Elsewhere, and on the
+   first visit, the content fades in on its own. */
+const fadeIn = () => document.documentElement.classList.add('fade-in');
+if ('onpagereveal' in window) {
+  window.addEventListener('pagereveal', (e) => { if (!e.viewTransition) fadeIn(); });
+} else {
+  fadeIn();
 }
 
-/* ── Error display ───────────────────────────────────────── */
+/* ── Formatting ──────────────────────────────────────────── */
+const MINUS = '\u2212';
+
+/** Fixed decimals with a real minus sign, and never "-0.0". */
+function fmt(value, decimals = 1) {
+  if (typeof value !== 'number' || Number.isNaN(value)) return '–';
+  const text = Math.abs(value).toFixed(decimals);
+  return (value < 0 && Number(text) !== 0 ? MINUS : '') + text;
+}
+
+function fmtSigned(value, decimals = 1) {
+  const text = fmt(value, decimals);
+  return value > 0 && Number(text) !== 0 ? `+${text}` : text;
+}
+
+/** A lab value without needless zeros: 5.4, 0.82, 309. */
+const fmtLab = (value) => fmt(value, 2).replace(/\.?0+$/, '') || '0';
+
+const participantName = (index) => `Participant ${String(index + 1).padStart(4, '0')}`;
+
+/** Rust for older, green for younger, plain ink inside the threshold. */
+function ageClass(years, threshold = 0) {
+  if (years > threshold) return 'older';
+  if (years < -threshold) return 'younger';
+  return '';
+}
+
+/* ── Messages ────────────────────────────────────────────── */
 function showApiError(container, message) {
+  container.innerHTML = '<div class="card empty" role="alert"><h2>This could not be loaded</h2><p></p></div>';
+  container.querySelector('p').textContent =
+    `${message}. Check that the model server is running, then reload the page.`;
+}
+
+function showNoData(container) {
   container.innerHTML = `
-    <div class="error-state">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-           stroke="currentColor" stroke-width="1.5">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374
-             1.948 3.374h14.71c1.73 0 2.813-1.874
-             1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898
-             0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
-      </svg>
-      <h3>Unable to connect to ChroniClock+ API</h3>
-      <p>${message || 'Make sure the FastAPI server is running on localhost:8000'}</p>
+    <div class="card empty">
+      <h2>No patient analysed yet</h2>
+      <p>Analyse a patient first and the results will show up here</p>
+      <a href="analysis.html" class="btn btn-primary">Analyse a patient</a>
     </div>`;
 }
 
-/* ── Skeleton ─────────────────────────────────────────────── */
-function skeletonBlock(h = 20, w = '100%') {
-  return `<div class="skeleton" style="height:${h}px;width:${w};margin-bottom:8px;"></div>`;
-}
-
-/* ── Number formatting ───────────────────────────────────── */
-function fmtAge(val) {
-  return typeof val === 'number' ? val.toFixed(1) : '—';
-}
-
-function fmtGap(val) {
-  if (typeof val !== 'number') return '—';
-  const sign = val >= 0 ? '+' : '';
-  return `${sign}${val.toFixed(1)}`;
-}
-
-function fmtImpact(val) {
-  if (typeof val !== 'number') return '—';
-  const sign = val >= 0 ? '+' : '';
-  return `${sign}${val.toFixed(2)} yrs`;
-}
-
-/* ── Interpretation helpers ──────────────────────────────── */
-function interpColor(interp) {
-  if (interp === 'accelerated') return 'var(--coral)';
-  if (interp === 'decelerated') return 'var(--emerald)';
-  return 'var(--amber)';
-}
-
-function interpLabel(interp) {
-  if (interp === 'accelerated') return 'Accelerated';
-  if (interp === 'decelerated') return 'Decelerated';
-  return 'Typical';
-}
-
-function interpBadgeClass(interp) {
-  if (interp === 'accelerated') return 'badge-coral';
-  if (interp === 'decelerated') return 'badge-emerald';
-  return 'badge-amber';
-}
-
-function gapColor(gap) {
-  if (gap > 2)  return 'var(--coral)';
-  if (gap < -2) return 'var(--emerald)';
-  return 'var(--amber)';
-}
-
-/* ── Animate number ──────────────────────────────────────── */
-function animateNumber(el, target, decimals = 1, duration = 500) {
-  const start = parseFloat(el.textContent) || 0;
-  const startTime = performance.now();
-  function step(now) {
-    const progress = Math.min((now - startTime) / duration, 1);
-    const ease = 1 - Math.pow(1 - progress, 3);
-    el.textContent = (start + (target - start) * ease).toFixed(decimals);
-    if (progress < 1) requestAnimationFrame(step);
-  }
-  requestAnimationFrame(step);
-}
-
-/* ── Shared sidebar HTML ─────────────────────────────────── */
-const SIDEBAR_HTML = `
-<nav class="sidebar">
-  <div class="sidebar-logo">
-    <div class="wordmark">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-           xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="10" stroke="#7C6FF7" stroke-width="1.5"/>
-        <path d="M12 6v6l4 2" stroke="#7C6FF7" stroke-width="1.5"
-              stroke-linecap="round"/>
-        <circle cx="12" cy="12" r="2" fill="#7C6FF7"/>
-      </svg>
-      Chroni<span>Clock+</span>
-    </div>
-    <div class="tagline">Biological Age Intelligence</div>
-    <div class="status-pill">AI model online</div>
-  </div>
-
-  <div class="sidebar-nav">
-    <div class="nav-section-label">Application</div>
-
-    <a href="index.html" class="nav-link">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-           stroke="currentColor" stroke-width="1.5">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M2.25 12l8.954-8.955c.44-.439 1.152-.439
-             1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504
-             1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125
-             1.125-1.125h2.25c.621 0 1.125.504 1.125
-             1.125V21h4.125c.621 0 1.125-.504
-             1.125-1.125V9.75M8.25 21h8.25"/>
-      </svg>
-      Overview
-    </a>
-
-    <a href="analysis.html" class="nav-link">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-           stroke="currentColor" stroke-width="1.5">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M9.75 3.104v5.714a2.25 2.25 0 01-.659
-             1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301
-             24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659
-             1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8
-             15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0
-             01-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232
-             1.232.65 3.318-1.067 3.611A48.309 48.309 0
-             0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5
-             14.5"/>
-      </svg>
-      Biological Age
-    </a>
-
-    <a href="insights.html" class="nav-link">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-           stroke="currentColor" stroke-width="1.5">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75
-             21.75 12 13.5H3.75z"/>
-      </svg>
-      Insights
-    </a>
-
-    <a href="simulator.html" class="nav-link">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-           stroke="currentColor" stroke-width="1.5">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3
-             0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75
-             0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3
-             0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0
-             01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/>
-      </svg>
-      Simulator
-    </a>
-
-    <a href="supplement.html" class="nav-link">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-           stroke="currentColor" stroke-width="1.5">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M9.75 3.104v5.714a2.25 2.25 0 01-.659
-             1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301
-             24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659
-             1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082"/>
-      </svg>
-      Supplements
-    </a>
-
-    <div class="nav-section-label">Research</div>
-
-    <a href="research.html" class="nav-link">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-           stroke="currentColor" stroke-width="1.5">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M9.75 3.104v5.714a2.25 2.25 0 01-.659
-             1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301
-             24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659
-             1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8
-             15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065
-             0 01-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232
-             1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112
-             21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5
-             14.5"/>
-      </svg>
-      Research
-    </a>
-
-    <a href="about.html" class="nav-link">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-           stroke="currentColor" stroke-width="1.5">
-        <path stroke-linecap="round" stroke-linejoin="round"
-          d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708
-             2.836a.75.75 0 001.063.853l.041-.021M21
-             12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
-      </svg>
-      About
-    </a>
-  </div>
-
-  <div class="sidebar-footer">
-    Research prototype<br>
-    Not for clinical use
-  </div>
-</nav>
-
-<button class="mobile-toggle" aria-label="Open navigation">
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
-       fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-  </svg>
-</button>
-<div class="sidebar-overlay"></div>
-`;
-
-/* ── Inject sidebar into every page ──────────────────────── */
-document.addEventListener('DOMContentLoaded', () => {
-  document.body.insertAdjacentHTML('afterbegin', SIDEBAR_HTML);
-  initNav();
-});
-
-/* ── Shared state (analysis result) ─────────────────────── */
+/* ── The analysed person, kept for this browser tab ──────── */
 const AppState = {
   currentBiomarkers: null,
   lastResult: null,
@@ -264,7 +150,7 @@ const AppState = {
       this.currentBiomarkers = JSON.parse(sessionStorage.getItem('cc_biomarkers'));
       this.lastResult = JSON.parse(sessionStorage.getItem('cc_result'));
     } catch {}
-    return this.currentBiomarkers !== null;
+    return Boolean(this.currentBiomarkers && this.lastResult);
   },
 
   clear() {
@@ -272,18 +158,90 @@ const AppState = {
     this.lastResult = null;
     sessionStorage.removeItem('cc_biomarkers');
     sessionStorage.removeItem('cc_result');
-  }
+  },
+
+  name() {
+    const b = this.currentBiomarkers;
+    if (b.is_new_patient) return 'New patient';
+    return participantName(b.participant_index ?? 0);
+  },
 };
 
-/* ── API connection check ─────────────────────────────────── */
-async function checkApiConnection() {
-  try {
-    await fetch('http://localhost:8000/api/whatif-features',
-      { signal: AbortSignal.timeout(3000) });
-    return true;
-  } catch {
-    return false;
+/** One line saying whose numbers the page is showing. */
+function renderPerson(container) {
+  const p = AppState.lastResult.prediction;
+  container.innerHTML = `
+    <strong>${AppState.name()}</strong>
+    <span>Actual age ${fmt(p.chronological_age, 0)}</span>
+    <span>Biological age ${fmt(p.biological_age)}</span>
+    <a href="analysis.html">Change patient</a>`;
+  container.hidden = false;
+}
+
+/* ── Ruler ───────────────────────────────────────────────── */
+function rulerTicks(count, isMajor, isMedium = () => false) {
+  let lines = '<line class="axis" x1="0" x2="100%" y1="100%" y2="100%"/>';
+  for (let i = 0; i <= count; i++) {
+    const x = `${(i / count) * 100}%`;
+    const top = isMajor(i) ? '20%' : isMedium(i) ? '45%' : '68%';
+    lines += `<line ${isMajor(i) ? 'class="major"' : ''} x1="${x}" x2="${x}" y1="${top}" y2="100%"/>`;
   }
+  return `<svg aria-hidden="true">${lines}</svg>`;
+}
+
+/** Labels slide from left- to right-aligned so they never leave the card. */
+const tagAt = (pct) => `left:${pct}%;transform:translateX(-${pct}%)`;
+
+/** A ruled scale of years with actual age above, biological age below. */
+function ageScale(chrono, bio) {
+  const min = 20, max = 90;
+  const pct = (v) => Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100));
+  const c = pct(chrono), b = pct(bio);
+  const tone = ageClass(bio - chrono, 2);
+  const numbers = [];
+  for (let year = min; year <= max; year += 10) {
+    // The biological age label needs this space
+    const hidden = Math.abs(pct(year) - b) < 4;
+    numbers.push(`<span class="ruler-num ${hidden ? 'is-hidden' : ''}" style="left:${pct(year)}%">${year}</span>`);
+  }
+  return `
+    <div class="age-scale" role="img"
+         aria-label="Actual age ${fmt(chrono, 0)}, biological age ${fmt(bio)}">
+      <div class="ruler">
+        <div class="ruler-band ${tone ? `is-${tone}` : ''}"
+             style="left:${Math.min(c, b)}%;width:${Math.abs(c - b)}%"></div>
+        ${rulerTicks(max - min, (i) => i % 10 === 0, (i) => i % 5 === 0)}
+        ${numbers.join('')}
+        <div class="ruler-pin" style="left:${c}%"></div>
+        <div class="tag" style="${tagAt(c)}">Actual <b>${fmt(chrono, 0)}</b></div>
+        <div class="ruler-pin is-bio ${tone}" style="left:${b}%"></div>
+        <div class="tag is-bio ${tone}" style="${tagAt(b)}">Biological <b>${fmt(bio)}</b></div>
+      </div>
+    </div>`;
+}
+
+/** Diverging bars: right makes the estimate older, left younger. */
+function driverRows(factors, biomarkers = {}) {
+  const widest = Math.max(...factors.map((f) => Math.abs(f.impact_years)), 0.01);
+  return `
+    <div class="driver driver-axis">
+      <span></span>
+      <div class="driver-track"><span>Younger</span><span>Older</span></div>
+      <span class="driver-value">Years</span>
+    </div>` + factors.map((f) => {
+    const ref = REFERENCE_RANGES[f.feature];
+    const value = biomarkers[f.feature];
+    const reading = ref && value !== undefined ? `<span>${fmtLab(value)} ${ref.unit}</span>` : '';
+    const tone = f.impact_years >= 0 ? 'older' : 'younger';
+    return `
+      <div class="driver">
+        <div class="driver-name">${f.label}${reading}</div>
+        <div class="driver-track">
+          <div class="driver-bar ${tone}" style="width:${(Math.abs(f.impact_years) / widest) * 50}%"></div>
+        </div>
+        <div class="driver-value ${tone}">${fmtSigned(f.impact_years)}</div>
+      </div>`;
+  }).join('');
 }
 
 /* ── Clinical Reference Ranges ───────────────────────────────
@@ -311,50 +269,39 @@ const REFERENCE_RANGES = {
   LBXSTP:    { min: 6.0,  max: 8.3,  unit: 'g/dL',    label: 'Total protein',               low: 'Low (malnutrition risk)', high: 'High' },
   LBXHSCRP:  { min: 0,    max: 3.0,  unit: 'mg/L',    label: 'hs-CRP',                      low: 'Optimal',                high: 'Elevated (inflammation)' },
   LBXGH:     { min: 4.0,  max: 5.6,  unit: '%',       label: 'HbA1c',                       low: 'Normal low',             high: 'Prediabetes/Diabetes' },
-  BMXBMI:    { min: 18.5, max: 24.9, unit: 'kg/m2',   label: 'BMI',                         low: 'Underweight',            high: 'Overweight/Obese' },
+  BMXBMI:    { min: 18.5, max: 24.9, unit: 'kg/m²',   label: 'BMI',                         low: 'Underweight',            high: 'Overweight/Obese' },
   BMXWAIST:  { min: 0,    max: 88,   unit: 'cm',      label: 'Waist circumference',         low: 'Normal',                 high: 'Elevated (metabolic risk)' },
 };
 
-function getRangeStatus(feature, value) {
+/** Normal range for a biomarker. The waist cut-off differs by gender (1 = male). */
+function referenceRange(feature, gender) {
   const ref = REFERENCE_RANGES[feature];
-  if (!ref) return null;
-  if (value < ref.min) return { status: 'low',    label: ref.low,  color: 'var(--cyan)' };
-  if (value > ref.max) return { status: 'high',   label: ref.high, color: 'var(--coral)' };
-  return                       { status: 'normal', label: 'Within normal range', color: 'var(--emerald)' };
+  return feature === 'BMXWAIST' && gender === 1 ? { ...ref, max: 102 } : ref;
 }
 
-function getRangeBar(feature, value) {
-  const ref = REFERENCE_RANGES[feature];
+/** Ruler with the normal range shaded and the person's value pinned. */
+function rangeRuler(feature, value, gender) {
+  const ref = referenceRange(feature, gender);
   if (!ref) return '';
-  const rangeMin = ref.min * 0.5;
-  const rangeMax = ref.max * 1.5;
-  const pctMin   = ((ref.min - rangeMin) / (rangeMax - rangeMin)) * 100;
-  const pctMax   = ((ref.max - rangeMin) / (rangeMax - rangeMin)) * 100;
-  const pctVal   = Math.max(2, Math.min(98, ((value - rangeMin) / (rangeMax - rangeMin)) * 100));
-  const status   = getRangeStatus(feature, value);
-  const dotColor = status ? status.color : 'var(--violet)';
-
+  const span = ref.max - ref.min;
+  const from = Math.max(0, ref.min - span * 0.6);
+  const to = ref.max + span * 0.6;
+  const pct = (v) => Math.max(0, Math.min(100, ((v - from) / (to - from)) * 100));
+  const lo = pct(ref.min), hi = pct(ref.max);
+  const status = value < ref.min ? ref.low : value > ref.max ? ref.high : 'Within normal range';
+  const outside = value < ref.min || value > ref.max;
   return `
-    <div style="position:relative;height:6px;background:var(--bg-subtle);
-                border-radius:3px;margin:8px 0;">
-      <div style="position:absolute;left:${pctMin}%;right:${100 - pctMax}%;
-                  height:100%;background:rgba(52,211,153,0.2);
-                  border-radius:3px;"></div>
-      <div style="position:absolute;left:${pctVal}%;
-                  transform:translateX(-50%);top:-3px;
-                  width:12px;height:12px;border-radius:50%;
-                  background:${dotColor};border:2px solid var(--bg-base);
-                  transition:left 0.3s;"></div>
+    <div class="range-status">
+      <span>${status}</span>
+      <span class="muted">Normal ${ref.min > 0 ? `${ref.min}–${ref.max}` : `up to ${ref.max}`} ${ref.unit}</span>
     </div>
-    <div style="display:flex;justify-content:space-between;
-                font-size:10px;color:var(--text-muted);">
-      <span>${ref.min} ${ref.unit}</span>
-      <span style="color:${dotColor};font-weight:600;">
-        ${typeof value === 'number' ? value.toFixed(1) : value} ${ref.unit}
-      </span>
-      <span>${ref.max} ${ref.unit}</span>
-    </div>
-    <div style="font-size:11px;margin-top:4px;color:${dotColor};">
-      ${status ? status.label : ''}
+    <div class="range">
+      <div class="ruler">
+        <div class="ruler-band is-normal" style="left:${lo}%;width:${hi - lo}%"></div>
+        ${rulerTicks(40, (i) => i % 10 === 0, (i) => i % 5 === 0)}
+        ${ref.min > 0 ? `<span class="ruler-num" style="left:${lo}%">${ref.min}</span>` : ''}
+        <span class="ruler-num" style="left:${hi}%">${ref.max}</span>
+        <div class="ruler-pin" style="left:${pct(value)}%${outside ? ';background:var(--older)' : ''}"></div>
+      </div>
     </div>`;
 }

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>About: ChroniClock+</title>
+<meta name="description" content="What ChroniClock+ does, the data behind it and its limits."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"/>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="css/main.css"/>
+<link rel="stylesheet" href="css/components.css"/>
+<link rel="stylesheet" href="css/responsive.css"/>
+<!-- Hold the first paint until the whole page is in, so transitions never show it half built -->
+<link rel="expect" href="#page-end" blocking="render"/>
+</head>
+<body>
+<script src="js/common.js"></script>
+
+<main class="main">
+  <header class="page-head">
+    <h1>About ChroniClock+</h1>
+    <p>A final-year engineering project that estimates biological age from routine clinical biomarkers and explains each result.</p>
+  </header>
+
+  <section class="prose">
+    <p>
+      Two people of the same age can have very different blood results. ChroniClock+ learns which
+      results are typical at each age, then estimates the age a person's own results most resemble.
+      The difference from their actual age is the aging gap.
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>What you can do with it</h2></div>
+    <div class="card">
+      <table class="table facts">
+        <tr><th scope="row"><a href="analysis.html">Biological age</a></th><td>Estimate biological age for a new patient from ten biomarkers, or open any of the 4,865 dataset participants</td></tr>
+        <tr><th scope="row"><a href="insights.html">Insights</a></th><td>See how many years each biomarker added or removed, and how separate body systems compare</td></tr>
+        <tr><th scope="row"><a href="simulator.html">Simulator</a></th><td>Change one biomarker and see how the estimate responds</td></tr>
+        <tr><th scope="row"><a href="supplement.html">Supplements</a></th><td>Apply average effects from published trials and re-run the model</td></tr>
+        <tr><th scope="row"><a href="research.html">Research</a></th><td>Read how the model was tested, including against mortality data</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>How the estimate is made</h2></div>
+    <div class="ruled ruled-3">
+      <div><h3>Prediction</h3><p>A LightGBM model predicts age from biomarkers, gender and ethnicity. New patients use a version trained on the ten most influential biomarkers.</p></div>
+      <div><h3>Correction</h3><p>Models like this guess too old for young people and too young for older people. A second step corrects for that before the gap is reported.</p></div>
+      <div><h3>Explanation</h3><p>SHAP values split each estimate into the years contributed by every biomarker.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>Data and tools</h2></div>
+    <div class="card">
+      <table class="table facts">
+        <tr><th scope="row">Data</th><td>NHANES 2017–2018, public use files from the US Centers for Disease Control and Prevention</td></tr>
+        <tr><th scope="row">Models and analysis</th><td>Python, LightGBM, SHAP, scikit-learn, lifelines</td></tr>
+        <tr><th scope="row">Application</th><td>FastAPI, HTML, CSS and JavaScript</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>What it is not</h2></div>
+    <div class="prose">
+      <p>
+        ChroniClock+ is a research prototype and has not been clinically validated. Its average error is
+        about 9 years, so a small gap means little for one person. Do not use it for diagnosis or
+        treatment decisions.
+      </p>
+      <p>
+        Values you enter for a new patient are sent to the model server to calculate the result. They are not added to the
+        dataset, and they are kept only in your browser tab until you clear them or close it.
+      </p>
+    </div>
+  </section>
+</main>
+
+<script src="js/api.js"></script>
+<div id="page-end"></div>
+</body>
+</html>

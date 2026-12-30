@@ -2,9 +2,6 @@
    ChroniClock+ Analysis — analysis.js
    ============================================================ */
 
-let totalSamples = 4865;
-let currentIdx = 0;
-
 // Biomarkers here must match QUICK_BIOMARKERS in src/dimensions.py
 const PATIENT_FIELD_GROUPS = [
   ['Patient details', ['chronological_age', 'RIAGENDR', 'RIDRETH3', 'BMXBMI', 'BMXWAIST']],
@@ -28,226 +25,163 @@ function patientFieldHtml(key) {
       <div class="field">
         <label for="f_${key}">${select.label}</label>
         <select id="f_${key}" name="${key}" required>
-          <option value="">Select…</option>
+          <option value="">Select</option>
           ${select.options.map(([v, text]) => `<option value="${v}">${text}</option>`).join('')}
         </select>
       </div>`;
   }
   const ref = REFERENCE_RANGES[key];
-  const label = !ref ? 'Age (years)'
-    : `${ref.label} (${ref.unit})`;
-  const hint = ref ? `Normal ${ref.min}–${ref.max}` : '';
+  const label = ref ? `${ref.label} (${ref.unit})` : 'Age (years)';
+  const hint = key === 'BMXWAIST' ? 'Normal to 88 F, 102 M'
+    : ref ? `Normal ${ref.min}–${ref.max}` : '20–80';
   return `
     <div class="field">
       <label for="f_${key}">${label}</label>
-      <input type="number" id="f_${key}" name="${key}" step="any" required
-             placeholder="${hint}"/>
+      <input type="number" id="f_${key}" name="${key}" step="any" required placeholder="${hint}"/>
     </div>`;
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const slider = document.getElementById('sampleSlider');
-  const idxDisplay = document.getElementById('idxDisplay');
-  const analyseBtn = document.getElementById('analyseBtn');
-  const resultsSection = document.getElementById('resultsSection');
-  const emptyState = document.getElementById('emptyState');
+const $ = (id) => document.getElementById(id);
+const form = $('patientForm');
+const picker = $('participantPicker');
+const slider = $('sampleSlider');
+const number = $('participantNumber');
+const results = $('resultsSection');
+const errorBox = $('analysisError');
+let runId = 0; // lets a mode switch discard a request still in flight
 
-  if (!slider || !analyseBtn) return;
+$('patientFields').innerHTML = PATIENT_FIELD_GROUPS.map(([title, keys]) => `
+  <fieldset class="field-group">
+    <legend>${title}</legend>
+    <div class="field-grid">${keys.map(patientFieldHtml).join('')}</div>
+  </fieldset>`).join('');
 
-  slider.addEventListener('input', () => {
-    currentIdx = parseInt(slider.value);
-    idxDisplay.textContent = `Participant #${String(currentIdx + 1).padStart(4, '0')}`;
-  });
+// The server enforces the same limits, so the form still works without these
+Api.getInputRanges().then((ranges) => {
+  for (const [key, r] of Object.entries(ranges)) {
+    if (!form.elements[key]) continue;
+    form.elements[key].min = r.min;
+    form.elements[key].max = r.max;
+  }
+}).catch(() => {});
 
-  const form = document.getElementById('patientForm');
-  const errorBox = document.getElementById('analysisError');
-  let runId = 0; // lets a mode switch discard a request still in flight
+$('modeExisting').addEventListener('click', () => switchMode(false));
+$('modeNew').addEventListener('click', () => switchMode(true));
 
-  document.getElementById('patientFields').innerHTML = PATIENT_FIELD_GROUPS.map(
-    ([title, keys]) => `
-      <fieldset class="field-group">
-        <legend>${title}</legend>
-        <div class="field-grid">${keys.map(patientFieldHtml).join('')}</div>
-      </fieldset>`
-  ).join('');
+slider.addEventListener('input', () => { number.value = slider.value; });
+number.addEventListener('input', () => { if (number.validity.valid) slider.value = number.value; });
+picker.addEventListener('submit', (e) => {
+  e.preventDefault();
+  analyseParticipant();
+});
 
-  // The server enforces the same limits, so the form still works without these
-  Api.getInputRanges().then(ranges => {
-    for (const [key, r] of Object.entries(ranges)) {
-      if (!form.elements[key]) continue;
-      form.elements[key].min = r.min;
-      form.elements[key].max = r.max;
-    }
-  }).catch(() => {});
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const patient = { is_new_patient: true };
+  new FormData(form).forEach((value, key) => { patient[key] = Number(value); });
+  runAnalysis(async () => patient, $('patientSubmit'));
+});
+form.addEventListener('reset', () => {
+  if (AppState.currentBiomarkers?.is_new_patient) AppState.clear();
+  clearResults();
+});
 
-  document.getElementById('modeExisting').addEventListener('click', () => setMode(false));
-  document.getElementById('modeNew').addEventListener('click', () => setMode(true));
-
-  analyseBtn.addEventListener('click', analyseParticipant);
-
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    const patient = { is_new_patient: true };
-    new FormData(form).forEach((value, key) => { patient[key] = Number(value); });
-    runAnalysis(async () => patient, document.getElementById('patientSubmit'));
-  });
-  form.addEventListener('reset', () => {
-    if (AppState.currentBiomarkers?.is_new_patient) AppState.clear();
-    clearResults();
-  });
-
-  // Coming back to this page keeps an entered patient; otherwise auto-run
-  if (AppState.load() && AppState.currentBiomarkers.is_new_patient && AppState.lastResult) {
-    setMode(true);
-    for (const [key, value] of Object.entries(AppState.currentBiomarkers)) {
+// Coming back to this page shows the last person again. First visit runs participant 1.
+if (AppState.load()) {
+  const saved = AppState.currentBiomarkers;
+  showMode(Boolean(saved.is_new_patient));
+  if (saved.is_new_patient) {
+    for (const [key, value] of Object.entries(saved)) {
       if (form.elements[key]) form.elements[key].value = value;
     }
-    renderResults(AppState.currentBiomarkers, AppState.lastResult);
-    emptyState.style.display = 'none';
-    resultsSection.style.display = 'block';
   } else {
-    await analyseParticipant();
+    slider.value = number.value = (saved.participant_index ?? 0) + 1;
   }
+  renderResults(AppState.lastResult);
+} else {
+  analyseParticipant();
+}
 
-  function setMode(isNew) {
-    form.style.display = isNew ? 'block' : 'none';
-    document.getElementById('participantPicker').style.display = isNew ? 'none' : 'flex';
-    document.getElementById('modeExisting').setAttribute('aria-pressed', String(!isNew));
-    document.getElementById('modeNew').setAttribute('aria-pressed', String(isNew));
+function showMode(isNew) {
+  form.hidden = !isNew;
+  picker.hidden = isNew;
+  $('modeExisting').setAttribute('aria-pressed', String(!isNew));
+  $('modeNew').setAttribute('aria-pressed', String(isNew));
+}
+
+function switchMode(isNew) {
+  if (form.hidden === !isNew) return;
+  showMode(isNew);
+  clearResults();
+}
+
+function clearResults() {
+  runId++;
+  errorBox.hidden = true;
+  results.hidden = true;
+}
+
+function analyseParticipant() {
+  const index = Number(number.value) - 1;
+  return runAnalysis(async () => {
+    const sample = await Api.getSample(index);
+    const total = sample.total_samples;
+    slider.max = number.max = total;
+    $('sampleMax').textContent = total;
+    return { ...sample, participant_index: index };
+  }, $('analyseBtn'));
+}
+
+async function runAnalysis(getBiomarkers, button) {
+  const id = ++runId;
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Calculating';
+  errorBox.hidden = true;
+  results.classList.add('is-loading');
+
+  try {
+    const sample = await getBiomarkers();
+    const result = await Api.predict(sample);
+    if (id !== runId) return;
+    AppState.set(sample, result);
+    const firstShow = results.hidden;
+    renderResults(result);
+    if (firstShow) results.classList.add('appear');
+    if (sample.is_new_patient) results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    if (id !== runId) return;
     clearResults();
+    errorBox.textContent = `The analysis failed: ${err.message}`;
+    errorBox.hidden = false;
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+    results.classList.remove('is-loading');
   }
+}
 
-  function clearResults() {
-    runId++;
-    errorBox.style.display = 'none';
-    resultsSection.style.display = 'none';
-    emptyState.style.display = 'block';
-  }
+function renderResults({ prediction: p }) {
+  const gap = p.aging_gap;
+  const tone = ageClass(gap, 2);
+  const isNew = AppState.currentBiomarkers.is_new_patient;
 
-  function analyseParticipant() {
-    return runAnalysis(async () => {
-      const sample = await Api.getSample(currentIdx);
-      totalSamples = sample.total_samples || 4865;
-      slider.max = totalSamples - 1;
-      return sample;
-    }, analyseBtn);
-  }
+  $('resultName').textContent = AppState.name();
+  $('resultModel').textContent = isNew ? 'Short panel, 10 biomarkers' : 'Full panel, 22 biomarkers';
 
-  async function runAnalysis(getBiomarkers, button) {
-    const id = ++runId;
-    const buttonHtml = button.innerHTML;
-    button.disabled = true;
-    button.textContent = 'Analysing…';
-    errorBox.style.display = 'none';
-    showSkeletons();
+  $('heroAge').textContent = fmt(p.biological_age);
+  $('heroAge').className = tone;
+  $('chronoAge').textContent = fmt(p.chronological_age, 0);
+  $('gapVal').innerHTML = `${fmtSigned(gap)} <small>years</small>`;
+  $('gapVal').className = tone;
+  $('interpVal').textContent =
+    { accelerated: 'Accelerated', decelerated: 'Decelerated' }[p.interpretation] ?? 'Typical';
+  $('ageScale').innerHTML = ageScale(p.chronological_age, p.biological_age);
 
-    try {
-      const sample = await getBiomarkers();
-      const result = await Api.predict(sample);
-      if (id !== runId) return;
-      AppState.set(sample, result);
+  $('interpText').textContent = tone
+    ? `These results resemble someone ${fmt(Math.abs(gap))} years ${tone} than the patient's actual age. ` +
+      `The model's average error is about 9 years, so read this as a tendency, not a measurement.`
+    : 'These results are typical for the patient\u2019s actual age. The estimate is within 2 years of it.';
 
-      renderResults(sample, result);
-      emptyState && (emptyState.style.display = 'none');
-      resultsSection && (resultsSection.style.display = 'block');
-
-    } catch (err) {
-      if (id === runId) showError(err.message);
-    } finally {
-      button.disabled = false;
-      button.innerHTML = buttonHtml;
-    }
-  }
-
-  function showSkeletons() {
-    const ids = ['heroAge', 'chronoAge', 'gapVal', 'interpVal'];
-    ids.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.innerHTML = skeletonBlock(id === 'heroAge' ? 48 : 20, '80px');
-      }
-    });
-  }
-
-  function renderResults(sample, data) {
-    const pred = data.prediction;
-    const gap  = pred.aging_gap;
-
-    // Hero metric
-    const heroEl = document.getElementById('heroAge');
-    if (heroEl) {
-      heroEl.style.color = gapColor(gap);
-      heroEl.textContent = fmtAge(pred.biological_age);
-    }
-
-    const chronoEl = document.getElementById('chronoAge');
-    if (chronoEl) chronoEl.textContent = pred.chronological_age.toFixed(0);
-
-    const gapEl = document.getElementById('gapVal');
-    if (gapEl) {
-      gapEl.textContent = fmtGap(gap);
-      gapEl.style.color = gapColor(gap);
-    }
-
-    const interpEl = document.getElementById('interpVal');
-    if (interpEl) {
-      interpEl.textContent = interpLabel(pred.interpretation);
-      interpEl.className = `badge ${interpBadgeClass(pred.interpretation)}`;
-    }
-
-    // Interpretation text
-    const interpText = document.getElementById('interpText');
-    if (interpText) {
-      const direction = gap > 2 ? 'above' : gap < -2 ? 'below' : 'close to';
-      const pattern = interpLabel(pred.interpretation).toLowerCase();
-      interpText.textContent =
-        `Estimated biological age is ${Math.abs(gap).toFixed(1)} years ` +
-        `${direction} chronological age. ` +
-        `The model characterises this biomarker profile as ${pattern} biological aging.`;
-    }
-
-    // Timeline
-    renderTimeline(pred.chronological_age, pred.biological_age);
-  }
-
-  function renderTimeline(chrono, bio) {
-    const container = document.getElementById('ageTimeline');
-    if (!container) return;
-
-    const min = 20, max = 85;
-    const pct = v => Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100));
-    const cpct = pct(chrono), bpct = pct(bio);
-    const bioGood = bio < chrono;
-
-    container.innerHTML = `
-      <div style="display:flex;justify-content:space-between;
-                  font-size:11px;color:var(--text-muted);margin-bottom:6px;">
-        <span>${min}</span><span>${max}+</span>
-      </div>
-      <div class="timeline-track">
-        <div class="timeline-fill" style="width:${Math.max(cpct,bpct)}%"></div>
-        <div class="timeline-marker" style="left:${cpct}%">
-          <div class="timeline-dot timeline-dot-chrono"></div>
-        </div>
-        <div class="timeline-marker" style="left:${bpct}%">
-          <div class="timeline-dot ${bioGood ? 'timeline-dot-bio-good' : 'timeline-dot-bio'}"></div>
-        </div>
-      </div>
-      <div style="display:flex;justify-content:space-between;margin-top:16px;">
-        <div style="text-align:center;transform:translateX(${cpct * 0.6}%)">
-          <div style="font-size:11px;color:var(--cyan);">Chronological</div>
-          <div style="font-family:'Manrope',sans-serif;font-size:18px;font-weight:700;color:var(--cyan)">${chrono.toFixed(0)}</div>
-        </div>
-        <div style="text-align:center;transform:translateX(-${(100-bpct)*0.6}%)">
-          <div style="font-size:11px;color:${bioGood ? 'var(--emerald)' : 'var(--coral)'}">Biological</div>
-          <div style="font-family:'Manrope',sans-serif;font-size:18px;font-weight:700;color:${bioGood ? 'var(--emerald)' : 'var(--coral)'}">${bio.toFixed(1)}</div>
-        </div>
-      </div>`;
-  }
-
-  function showError(msg) {
-    clearResults();
-    errorBox.textContent = `Analysis failed: ${msg}`;
-    errorBox.style.display = 'block';
-  }
-});
+  results.hidden = false;
+}
