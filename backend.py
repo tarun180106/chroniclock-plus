@@ -12,6 +12,7 @@ sys.path.append("src")
 from predict import predict, FEATURE_COLUMNS, CATEGORICAL_COLUMNS
 from predict_dimensions import predict_dimensions
 from explain import explain, FEATURE_LABELS
+from mortality import mortality_ratio
 from whatif import whatif, get_slider_range, SLIDER_BOUNDS
 
 app = FastAPI(title="ChroniClock+ API")
@@ -131,6 +132,7 @@ def run_predict(inp: BiomarkerInput):
     factors = explain(biomarkers, top_n=6)
     return {
         "prediction": result,
+        "mortality": mortality_ratio(biomarkers, result),
         "dimensions": dims,
         "shap": factors,
     }

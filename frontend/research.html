@@ -57,18 +57,18 @@
     </p>
   </section>
 
-  <section class="section">
+  <section class="section" id="mortality">
     <div class="section-head">
       <h2>Mortality validation</h2>
-      <p>A Cox proportional hazards analysis of whether the aging gap predicts death from any cause, after adjusting for actual age.</p>
+      <p>A Cox proportional hazards analysis of whether the aging gap predicts death from any cause, after adjusting for actual age and gender.</p>
     </div>
     <div class="card">
       <p style="font-size:20px;line-height:30px;max-width:44ch">
         A larger aging gap was linked to higher mortality at the same actual age
       </p>
-      <div class="age-scale" style="margin-top:12px" role="img" aria-label="Hazard ratio 1.68, 95% confidence interval 1.22 to 2.32. A ratio of 1 means no effect.">
+      <div class="age-scale" style="margin-top:12px" role="img" aria-label="Hazard ratio 1.68, 95% confidence interval 1.38 to 2.06. A ratio of 1 means no effect.">
         <div class="ruler">
-          <div class="ruler-band is-older" style="left:30.44%;width:46.36%"></div>
+          <div class="ruler-band is-older" style="left:39.33%;width:28.9%"></div>
           <svg aria-hidden="true"><line class="axis" x1="0" x2="100%" y1="100%" y2="100%"/><line  x1="0.0%" x2="0.0%" y1="60%" y2="100%"/><line  x1="8.5%" x2="8.5%" y1="60%" y2="100%"/><line class="major" x1="16.1%" x2="16.1%" y1="20%" y2="100%"/><line  x1="22.97%" x2="22.97%" y1="60%" y2="100%"/><line  x1="29.25%" x2="29.25%" y1="60%" y2="100%"/><line  x1="35.02%" x2="35.02%" y1="60%" y2="100%"/><line  x1="40.37%" x2="40.37%" y1="60%" y2="100%"/><line class="major" x1="45.34%" x2="45.34%" y1="20%" y2="100%"/><line  x1="50.0%" x2="50.0%" y1="60%" y2="100%"/><line  x1="54.37%" x2="54.37%" y1="60%" y2="100%"/><line  x1="58.5%" x2="58.5%" y1="60%" y2="100%"/><line  x1="62.4%" x2="62.4%" y1="60%" y2="100%"/><line class="major" x1="66.1%" x2="66.1%" y1="20%" y2="100%"/><line  x1="69.62%" x2="69.62%" y1="60%" y2="100%"/><line  x1="72.97%" x2="72.97%" y1="60%" y2="100%"/><line  x1="76.18%" x2="76.18%" y1="60%" y2="100%"/><line  x1="79.25%" x2="79.25%" y1="60%" y2="100%"/><line class="major" x1="82.19%" x2="82.19%" y1="20%" y2="100%"/><line  x1="85.02%" x2="85.02%" y1="60%" y2="100%"/><line  x1="87.74%" x2="87.74%" y1="60%" y2="100%"/><line  x1="90.37%" x2="90.37%" y1="60%" y2="100%"/><line  x1="92.9%" x2="92.9%" y1="60%" y2="100%"/><line class="major" x1="95.34%" x2="95.34%" y1="20%" y2="100%"/><line  x1="97.71%" x2="97.71%" y1="60%" y2="100%"/><line  x1="100.0%" x2="100.0%" y1="60%" y2="100%"/></svg>
           <span class="ruler-num" style="left:16.1%">1</span><span class="ruler-num" style="left:45.34%">1.5</span><span class="ruler-num" style="left:66.1%">2</span><span class="ruler-num" style="left:82.19%">2.5</span><span class="ruler-num" style="left:95.34%">3</span>
           <div class="ruler-pin" style="left:16.1%"></div>
@@ -78,19 +78,27 @@
         </div>
       </div>
       <dl class="report-top" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:start;margin-top:8px">
-        <div class="figure"><dt>Hazard ratio</dt><dd>1.68</dd><dd>per SD, about 8 years</dd></div>
-        <div class="figure"><dt>95% interval</dt><dd>1.22–2.32</dd></div>
-        <div class="figure"><dt>p-value</dt><dd>0.0016</dd></div>
-        <div class="figure"><dt>Concordance</dt><dd>0.82</dd></div>
+        <div class="figure"><dt>Hazard ratio</dt><dd>1.68</dd><dd>per SD of the aging gap</dd></div>
+        <div class="figure"><dt>95% interval</dt><dd>1.38–2.06</dd></div>
+        <div class="figure"><dt>p-value</dt><dd>&lt;0.001</dd></div>
+        <div class="figure"><dt>Concordance</dt><dd>0.83</dd><dd>0.81 with age and gender only</dd></div>
       </dl>
       <div class="card-note prose">
         <p>
-          Each standard deviation increase in the aging gap, about 8 years, was associated with a 68%
-          higher all-cause mortality hazard, independent of actual age. This suggests the gap captures
-          information that actual age alone does not. In this dataset, two people of the same age with
-          different gaps had different mortality risk.
+          Among 4,836 people followed for 23.5 months on average, 112 died. Each standard deviation increase
+          in the aging gap was associated with a 68% higher rate of death from any cause, independent of actual
+          age and gender. The gap is measured against people of the same age and gender, because the model
+          estimates low for older people and high for younger ones.
         </p>
-        <p>This analysis used the full 22-biomarker model, not the short panel used for new patients.</p>
+        <p>
+          Every biological age in this analysis came from a model that had not seen that person. The short panel
+          used for new patients gave a similar hazard ratio of 1.65 (1.34–2.03).
+        </p>
+        <p>
+          The mortality ratio for a patient applies this result to how far their biological age sits from what is
+          typical at their age and gender. Its interval covers uncertainty in the Cox model only, not the
+          9-year average error of the age estimate.
+        </p>
       </div>
     </div>
   </section>
@@ -98,7 +106,8 @@
   <section class="section">
     <div class="section-head"><h2>Limitations</h2></div>
     <ul class="plain-list">
-      <li><strong>Short follow-up.</strong> Mortality data runs only to December 2019, about 9 months on average, with 56 deaths among 4,780 people. That limits statistical power.</li>
+      <li><strong>Short follow-up.</strong> Mortality data runs only to December 2019, about two years on average, with 112 deaths among 4,836 people. That limits statistical power.</li>
+      <li><strong>The effect weakens over time.</strong> The link was strongest soon after the blood test, so the hazard ratio is an average. Leaving out the first 6 months lowers it to 1.59 (1.26–2.00). Some people may already have been ill when tested.</li>
       <li><strong>Cross-sectional data.</strong> The model learns which biomarker patterns are typical at each age. It does not follow anyone over time.</li>
       <li><strong>Sample restriction.</strong> Participants needed complete fasting biochemistry data, so they may not represent all US adults.</li>
       <li><strong>Preliminary finding.</strong> The result needs to be repeated in independent groups with longer follow-up.</li>

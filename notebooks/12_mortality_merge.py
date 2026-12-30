@@ -7,8 +7,8 @@ mort = pd.read_fwf(
         (0, 6),    # SEQN
         (14, 15),  # ELIGSTAT
         (15, 16),  # MORTSTAT
-        (43, 46),  # PERMTH_INT
-        (46, 49),  # PERMTH_EXM
+        (42, 45),  # PERMTH_INT (columns 43-45 in the CDC layout)
+        (45, 48),  # PERMTH_EXM (columns 46-48)
     ],
     names=["SEQN", "eligstat", "mortstat", "permth_int", "permth_exm"],
     header=None,

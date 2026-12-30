@@ -78,6 +78,18 @@ const NAV = [
   });
 })();
 
+/* ── Outdated saved pages ────────────────────────────────────
+   Before the server sent Cache-Control, browsers could keep old pages for days
+   and open them without asking. Replace every saved page once per browser. */
+(async function refreshSavedPages() {
+  try {
+    if (localStorage.getItem('cc_pages_refreshed')) return;
+    const pages = NAV.flatMap(([, links]) => links.map(([href]) => href));
+    await Promise.all(pages.map((href) => fetch(href, { cache: 'reload' })));
+    localStorage.setItem('cc_pages_refreshed', '1');
+  } catch {}
+})();
+
 /* ── Page transitions ────────────────────────────────────────
    main.css cross-fades pages where the browser can. Elsewhere, and on the
    first visit, the content fades in on its own. */
@@ -150,7 +162,8 @@ const AppState = {
       this.currentBiomarkers = JSON.parse(sessionStorage.getItem('cc_biomarkers'));
       this.lastResult = JSON.parse(sessionStorage.getItem('cc_result'));
     } catch {}
-    return Boolean(this.currentBiomarkers && this.lastResult);
+    // Results saved before the mortality ratio existed are run again
+    return Boolean(this.currentBiomarkers && this.lastResult?.mortality);
   },
 
   clear() {
@@ -216,6 +229,30 @@ function ageScale(chrono, bio) {
         <div class="tag" style="${tagAt(c)}">Actual <b>${fmt(chrono, 0)}</b></div>
         <div class="ruler-pin is-bio ${tone}" style="left:${b}%"></div>
         <div class="tag is-bio ${tone}" style="${tagAt(b)}">Biological <b>${fmt(bio)}</b></div>
+      </div>
+    </div>`;
+}
+
+/** A ratio on a log scale from 0.2 to 5, so half and double sit equally far from 1. */
+function ratioScale({ ratio, ci_lower: low, ci_upper: high }, tone) {
+  const pct = (v) => Math.max(0, Math.min(100, (Math.log(v / 0.2) / Math.log(25)) * 100));
+  const major = [0.2, 0.5, 1, 2, 5];
+  const minor = [0.3, 0.4, 0.6, 0.7, 0.8, 0.9, 3, 4];
+  const line = (v, y, cls = '') =>
+    `<line ${cls} x1="${pct(v)}%" x2="${pct(v)}%" y1="${y}%" y2="100%"/>`;
+  const r = pct(ratio);
+  return `
+    <div class="age-scale" role="img"
+         aria-label="Mortality ratio ${fmt(ratio, 2)}, 95% interval ${fmt(low, 2)} to ${fmt(high, 2)}. 1 is typical.">
+      <div class="ruler">
+        <div class="ruler-band ${tone ? `is-${tone}` : ''}" style="left:${pct(low)}%;width:${pct(high) - pct(low)}%"></div>
+        <svg aria-hidden="true"><line class="axis" x1="0" x2="100%" y1="100%" y2="100%"/>
+          ${major.map((v) => line(v, 20, 'class="major"')).join('')}${minor.map((v) => line(v, 60)).join('')}</svg>
+        ${major.map((v) => `<span class="ruler-num ${Math.abs(pct(v) - r) < 4 ? 'is-hidden' : ''}" style="left:${pct(v)}%">${v}</span>`).join('')}
+        <div class="ruler-pin" style="left:50%"></div>
+        <div class="tag" style="${tagAt(50)}">Typical <b>1</b></div>
+        <div class="ruler-pin is-bio ${tone}" style="left:${r}%"></div>
+        <div class="tag is-bio ${tone}" style="${tagAt(r)}">Patient <b>${fmt(ratio, 2)}</b></div>
       </div>
     </div>`;
 }

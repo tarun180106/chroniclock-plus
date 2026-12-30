@@ -161,7 +161,7 @@ async function runAnalysis(getBiomarkers, button) {
   }
 }
 
-function renderResults({ prediction: p }) {
+function renderResults({ prediction: p, mortality }) {
   const gap = p.aging_gap;
   const tone = ageClass(gap, 2);
   const isNew = AppState.currentBiomarkers.is_new_patient;
@@ -183,5 +183,29 @@ function renderResults({ prediction: p }) {
       `The model's average error is about 9 years, so read this as a tendency, not a measurement.`
     : 'These results are typical for the patient\u2019s actual age. The estimate is within 2 years of it.';
 
+  renderMortality(mortality, p);
   results.hidden = false;
+}
+
+/** The person's hazard against a typical person of the same age and gender. */
+function renderMortality(m, p) {
+  // An interval that includes 1 is no clear difference, so it stays plain ink
+  const tone = m.ci_lower > 1 ? 'older' : m.ci_upper < 1 ? 'younger' : '';
+  const percent = Math.round(Math.abs(m.ratio - 1) * 100);
+  const gender = AppState.currentBiomarkers.RIAGENDR === 1 ? 'men' : 'women';
+  const age = fmt(p.chronological_age, 0) + (p.chronological_age >= 80 ? ' and over' : '');
+
+  $('mortRatio').textContent = `${fmt(m.ratio, 2)}\u00d7`;
+  $('mortRatio').className = tone;
+  $('mortInterval').textContent = `${fmt(m.ci_lower, 2)}–${fmt(m.ci_upper, 2)}`;
+  $('mortTypical').textContent = fmt(m.typical_biological_age);
+  $('mortPeers').textContent = `for ${gender} aged ${age}`;
+  $('mortScale').innerHTML = ratioScale(m, tone);
+
+  const compared = percent < 5
+    ? `This biological age is close to typical for ${gender} aged ${age}, so the mortality rate is about the same.`
+    : `For ${gender} aged ${age}, the study model links this biological age to about a ${percent}% ` +
+      `${m.ratio > 1 ? 'higher' : 'lower'} death rate than is typical at that age.`;
+  $('mortText').textContent = compared +
+    (m.capped ? ' This result is at the edge of the study data, so the ratio is held at the limit.' : '');
 }

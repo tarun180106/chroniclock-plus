@@ -75,6 +75,22 @@
       <div id="ageScale" style="margin-top:16px"></div>
       <p class="card-note" id="interpText"></p>
     </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-head">
+        <h2>Mortality ratio</h2>
+        <span class="muted" style="font-size:14px">Cox regression, death from any cause</span>
+      </div>
+      <dl class="report-top" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:start">
+        <div class="figure"><dt>Mortality ratio</dt><dd id="mortRatio"></dd></div>
+        <div class="figure"><dt>95% interval</dt><dd id="mortInterval"></dd></div>
+        <div class="figure"><dt>Typical biological age</dt><dd id="mortTypical"></dd><dd id="mortPeers"></dd></div>
+      </dl>
+      <div id="mortScale" style="margin-top:16px"></div>
+      <div class="card-note prose">
+        <p id="mortText"></p>
+        <p>This is a group-level association from 4,836 people followed for about two years, not a prediction for one person. <a href="research.html#mortality">How it was calculated</a></p>
+      </div>
+    </div>
     <div class="actions" style="margin-top:16px">
       <a href="insights.html" class="btn btn-secondary">See what drove this</a>
       <a href="simulator.html" class="btn btn-secondary">Test a change</a>

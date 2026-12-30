@@ -1,117 +1,127 @@
-import pandas as pd
-import numpy as np
-import joblib
+"""
+Cox regression: does the aging gap predict death from any cause?
+
+The gap is measured against people of the same age and sex, because the age
+model estimates low for older people and high for younger ones. It is then
+expressed in standard deviations (SD), so 0 is typical and +1 is one SD older.
+
+The Cox models use out-of-fold predictions: each person's biological age comes
+from a model that never saw them. The app's own model was trained on most of
+these people, which would overstate the result.
+
+Saves models/mortality_model.json, read by src/mortality.py.
+"""
+import json
 import sys
-from lifelines import CoxPHFitter
-from lifelines.statistics import proportional_hazard_test
+
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from lifelines import CoxPHFitter, KaplanMeierFitter
+from lifelines.statistics import proportional_hazard_test
+from sklearn.base import clone
+from sklearn.model_selection import KFold, cross_val_predict
 
 sys.path.append("src")
-from predict import FEATURE_COLUMNS, CATEGORICAL_COLUMNS
+import predict as p
+from mortality import reference_terms
 
-# Load mortality dataset
-df = pd.read_csv("data/processed/mortality_dataset.csv")
-print("Dataset shape:", df.shape)
-print("Deaths:", int(df["mortstat"].sum()))
-print()
-
-# Generate predictions using the main model
-model = joblib.load("models/main_model.pkl")
-X = df[FEATURE_COLUMNS].copy()
-for col in CATEGORICAL_COLUMNS:
-    X[col] = X[col].astype("category")
-
-df["bio_age_raw"] = model.predict(X)
-
-# Apply bias correction (same as predict.py)
-from sklearn.linear_model import LinearRegression
 clean = pd.read_csv("data/processed/clean_dataset.csv")
-X_clean = clean[FEATURE_COLUMNS].copy()
-for col in CATEGORICAL_COLUMNS:
-    X_clean[col] = X_clean[col].astype("category")
-raw_preds = model.predict(X_clean)
-corrector = LinearRegression()
-corrector.fit(raw_preds.reshape(-1, 1), clean["RIDAGEYR"])
-df["bio_age"] = corrector.predict(df["bio_age_raw"].values.reshape(-1, 1))
+survival = pd.read_csv("data/processed/mortality_dataset.csv")[["SEQN", "mortstat", "permth_exm"]]
+age = clean["RIDAGEYR"].to_numpy()
+male = (clean["RIAGENDR"] == 1).to_numpy(dtype=float)
+terms = np.array([reference_terms(a, m) for a, m in zip(age, male)])
 
-# Aging gap = biological age - chronological age
-df["aging_gap"] = df["bio_age"] - df["RIDAGEYR"]
 
-print("Aging gap summary:")
-print(df["aging_gap"].describe())
-print()
+def fit_reference(gap):
+    """Typical gap for each age and sex, and the spread around it."""
+    coef, *_ = np.linalg.lstsq(terms, gap, rcond=None)
+    return coef, float((gap - terms @ coef).std())
 
-# Standardise the gap (so HR is per 1 SD, easier to interpret)
-gap_std = df["aging_gap"].std()
-df["aging_gap_std"] = df["aging_gap"] / gap_std
-print(f"1 SD of aging gap = {gap_std:.2f} years")
-print()
 
-# --- Model 1: Gap alone ---
-cox1 = CoxPHFitter()
-cox1.fit(
-    df[["permth_exm", "mortstat", "aging_gap_std"]],
-    duration_col="permth_exm",
-    event_col="mortstat"
-)
-print("=== Model 1: Aging gap alone ===")
-cox1.print_summary()
-print()
+def fit_cox(z, months_excluded=0):
+    df = clean[["SEQN"]].assign(z=z, age=age, male=male).merge(survival, on="SEQN")
+    df = df[df["permth_exm"] >= months_excluded].drop(columns="SEQN")
+    return CoxPHFitter().fit(df, "permth_exm", "mortstat"), df
 
-# --- Model 2: Gap + chronological age (the key model) ---
-cox2 = CoxPHFitter()
-cox2.fit(
-    df[["permth_exm", "mortstat", "aging_gap_std", "RIDAGEYR"]],
-    duration_col="permth_exm",
-    event_col="mortstat"
-)
-print("=== Model 2: Aging gap + chronological age ===")
-cox2.print_summary()
-print()
 
-# Extract key numbers
-summary = cox2.summary
-gap_row = summary.loc["aging_gap_std"]
-print("=== Key result ===")
-print(f"Hazard Ratio for aging gap (per 1 SD = {gap_std:.1f} years): "
-      f"{np.exp(gap_row['coef']):.3f}")
-print(f"95% CI: {np.exp(gap_row['coef lower 95%']):.3f} – "
-      f"{np.exp(gap_row['coef upper 95%']):.3f}")
-print(f"p-value: {gap_row['p']:.4f}")
+def hazard_ratio(cox):
+    row = cox.summary.loc["z"]
+    return tuple(round(float(np.exp(row[c])), 3) for c in ("coef", "coef lower 95%", "coef upper 95%"))
 
-# Survival plot by aging group
-df["gap_group"] = pd.cut(
-    df["aging_gap"],
-    bins=[-999, -5, 5, 999],
-    labels=["Decelerated (< -5 yrs)", "Typical (-5 to +5 yrs)", "Accelerated (> +5 yrs)"]
-)
 
-from lifelines import KaplanMeierFitter
-plt.figure(figsize=(8, 5))
-colors = ["green", "blue", "red"]
-for color, (label, group) in zip(colors, df.groupby("gap_group", observed=True)):
-    kmf = KaplanMeierFitter()
-    kmf.fit(group["permth_exm"], group["mortstat"], label=str(label))
-    kmf.plot_survival_function(ax=plt.gca(), color=color)
+output = {}
+for panel, model, corrector in [
+    ("full", p.model, p._bias_corrector),
+    ("quick", p.quick_model, p._quick_bias_corrector),
+]:
+    X = clean[model.feature_name_].copy()
+    for col in p.CATEGORICAL_COLUMNS:
+        X[col] = X[col].astype("category")
 
-plt.title("Survival by ChroniClock+ Aging Group")
-plt.xlabel("Months of follow-up")
-plt.ylabel("Survival probability")
-plt.tight_layout()
-plt.savefig("models/survival_plot.png", dpi=150)
-print()
-print("Saved survival plot to models/survival_plot.png")
-plt.show()
+    unseen = cross_val_predict(clone(model), X, age, cv=KFold(5, shuffle=True, random_state=42))
+    unseen_gap = corrector.predict(unseen.reshape(-1, 1)) - age
+    unseen_coef, unseen_sd = fit_reference(unseen_gap)
+    z = (unseen_gap - terms @ unseen_coef) / unseen_sd
 
-# Save results summary
-results = {
-    "n_total": len(df),
-    "n_deaths": int(df["mortstat"].sum()),
-    "gap_sd_years": round(gap_std, 2),
-    "hazard_ratio": round(float(np.exp(gap_row["coef"])), 3),
-    "ci_lower": round(float(np.exp(gap_row["coef lower 95%"])), 3),
-    "ci_upper": round(float(np.exp(gap_row["coef upper 95%"])), 3),
-    "p_value": round(float(gap_row["p"]), 4),
-}
-pd.DataFrame([results]).to_csv("models/cox_results.csv", index=False)
-print("Saved results to models/cox_results.csv")
+    # The app uses the full panel only for dataset participants, whose gaps come
+    # from the shipped model, and the short panel only for new, unseen patients.
+    if panel == "full":
+        coef, sd = fit_reference(corrector.predict(model.predict(X).reshape(-1, 1)) - age)
+    else:
+        coef, sd = unseen_coef, unseen_sd
+
+    cox, df = fit_cox(z)
+    late, late_df = fit_cox(z, months_excluded=6)
+    hr, lower, upper = hazard_ratio(cox)
+    row = cox.summary.loc["z"]
+    print(f"\n=== {panel} panel ===")
+    cox.print_summary()
+    print("Proportional hazards test, p-values:")
+    print(proportional_hazard_test(cox, df, time_transform="rank").summary["p"])
+    print("Hazard ratio after dropping the first 6 months:", hazard_ratio(late),
+          "deaths:", int(late_df["mortstat"].sum()))
+
+    output[panel] = {
+        "coef": float(row["coef"]),
+        "se": float(row["se(coef)"]),
+        "reference": [float(c) for c in coef],
+        "sd_years": sd,
+        # Beyond the middle 98% of people there is too little data to extrapolate
+        "z_min": float(np.percentile(z, 1)),
+        "z_max": float(np.percentile(z, 99)),
+        "n_total": len(df),
+        "n_deaths": int(df["mortstat"].sum()),
+        "mean_months": round(float(df["permth_exm"].mean()), 1),
+        "hazard_ratio": hr,
+        "ci_lower": lower,
+        "ci_upper": upper,
+        "p_value": float(row["p"]),
+        "concordance": round(float(cox.concordance_index_), 3),
+        "hazard_ratio_after_6_months": hazard_ratio(late),
+    }
+
+    if panel == "full":
+        base = CoxPHFitter().fit(df.drop(columns="z"), "permth_exm", "mortstat")
+        output["concordance_age_sex_only"] = round(float(base.concordance_index_), 3)
+
+        plt.figure(figsize=(8, 5))
+        groups = pd.qcut(df["z"], 3, labels=["Lowest third", "Middle third", "Highest third"])
+        for color, (label, group) in zip(["green", "blue", "red"], df.groupby(groups, observed=True)):
+            KaplanMeierFitter().fit(group["permth_exm"], group["mortstat"], label=f"{label} of aging gap") \
+                .plot_survival_function(ax=plt.gca(), color=color)
+        plt.title("Survival by aging gap, relative to people of the same age and sex")
+        plt.xlabel("Months of follow-up")
+        plt.ylabel("Survival probability")
+        plt.tight_layout()
+        plt.savefig("models/survival_plot.png", dpi=150)
+
+with open("models/mortality_model.json", "w") as f:
+    json.dump(output, f, indent=2)
+
+columns = ["n_total", "n_deaths", "mean_months", "hazard_ratio", "ci_lower", "ci_upper", "p_value", "concordance"]
+pd.DataFrame([{"panel": k, **{c: output[k][c] for c in columns}} for k in ("full", "quick")]) \
+    .to_csv("models/cox_results.csv", index=False)
+print("\nSaved models/mortality_model.json, cox_results.csv and survival_plot.png")

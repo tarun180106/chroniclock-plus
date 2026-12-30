@@ -7,7 +7,7 @@ ChroniClock+ estimates biological age from routine clinical biomarkers using mac
 ## Key Results
 
 - LightGBM model: MAE 8.94 years, R² 0.608
-- Mortality validation: HR = 1.68 (95% CI 1.22-2.32), p = 0.0016
+- Mortality validation: HR = 1.68 per SD of the aging gap (95% CI 1.38-2.06), p < 0.001, adjusted for age and gender; 112 deaths among 4,836 people
 - Dataset: NHANES 2017-2018, n = 4,865 participants
 
 ## Features
@@ -18,7 +18,7 @@ ChroniClock+ estimates biological age from routine clinical biomarkers using mac
 - Multi-dimensional aging scores (haematological, immune, inflammatory, metabolic)
 - Interactive what-if biomarker simulator
 - Longevity supplement impact simulator
-- Mortality validation via Cox proportional hazards model
+- Mortality ratio for each patient, from a Cox proportional hazards model
 
 ## Tech Stack
 

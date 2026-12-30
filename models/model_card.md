@@ -25,7 +25,20 @@
   HbA1c, waist, BMI, ALT, MCV, AST, creatinine, glucose, RDW, platelets
 - Same algorithm, hyperparameters and split; trained by notebooks/14_train_quick_model.py
 - MAE 9.38 years, R² 0.565 (full model: 8.94, 0.608)
-- The mortality validation was done on the full model, not this one.
+- Its own mortality hazard ratio is 1.65 (1.34-2.03), see below
+
+## Mortality Ratio (Cox regression)
+- Trained by notebooks/13_cox_mortality.py, applied by src/mortality.py
+- Outcome: death from any cause to December 2019 (NCHS linked mortality file);
+  4,836 people, 112 deaths, 23.5 months mean follow-up
+- Inputs: aging gap relative to people of the same age and gender (in SD), age, gender
+- Uses out-of-fold biological ages, so nobody is scored by a model that saw them
+- Full model: HR 1.68 per SD (95% CI 1.38-2.06), concordance 0.833
+  (0.809 with age and gender alone)
+- The proportional hazards assumption does not hold for the gap (p = 0.006): the
+  effect weakens with time. Without the first 6 months, HR is 1.59 (1.26-2.00)
+- The per-patient interval covers the Cox coefficient only, not the error of the
+  age estimate. Gaps outside the middle 98% of the data are held at the limit
 
 ## Bias Correction
 - Raw model shows regression-to-the-mean: overestimates age in young
